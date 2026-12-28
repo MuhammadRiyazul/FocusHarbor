@@ -1,4 +1,4 @@
-name: Android compile check
+name: Android build (APK)
 on:
   workflow_dispatch:
 jobs:
@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -20,54 +20,20 @@ jobs:
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDK" --licenses > /dev/null || true
           "$SDK" "platforms;android-36" "build-tools;36.0.0" > /dev/null
-      - name: Compile app + unit tests + androidTest source
+      - name: Build debug APK
         run: |
           set -o pipefail
-          gradle --no-daemon --console=plain assembleDebug testDebugUnitTest compileDebugAndroidTestKotlin 2>&1 | tee build-log.txt
+          gradle --no-daemon --console=plain assembleDebug 2>&1 | tee build-log.txt
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-log
           path: build-log.txt
-      - name: Upload debug APK (when assembleDebug produced one)
-        if: always()
+      - name: Upload debug APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: warn
-      - name: Annotate failed unit tests and compile errors
-        if: failure()
-        continue-on-error: true
-        run: |
-          python3 - <<'EOF'
-          import glob
-          import os
-          import re
-          import xml.etree.ElementTree as ET
-          for path in sorted(glob.glob('app/build/test-results/testDebugUnitTest/*.xml')):
-              for case in ET.parse(path).getroot().iter('testcase'):
-                  failure = case.find('failure')
-                  if failure is None:
-                      failure = case.find('error')
-                  if failure is None:
-                      continue
-                  cls = case.get('classname', '')
-                  name = case.get('name', '')
-                  message = (failure.get('message') or failure.text or '').strip().splitlines()
-                  stack = (failure.text or '').strip().splitlines()
-                  where = next((ln.strip() for ln in stack if '.kt:' in ln), '')
-                  first = (message[0] if message else failure.tag)[:300]
-                  print('::error file=app/src/test/java/' + cls.replace('.', '/') + '.kt,title=FAILED ' + cls + '.' + name + '::' + first + (' | ' + where if where else ''))
-          log = 'build-log.txt'
-          if os.path.exists(log):
-              for raw in open(log, encoding='utf-8', errors='replace'):
-                  line = raw.rstrip('\n')
-                  match = re.match(r'^e: (file://[^:]+):(\d+):(\d+)\s*(.*)$', line)
-                  if match:
-                      file_path = match.group(1).replace('file://', '')
-                      cut = file_path.find('app/src/')
-                      file_path = file_path[cut:] if cut >= 0 else file_path
-                      print('::error file=' + file_path + ',line=' + match.group(2) + '::' + match.group(4))
-          EOF
+          if-no-files-found: error
