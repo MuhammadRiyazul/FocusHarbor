@@ -1514,5 +1514,27 @@
     <string name="focus_tools_reflect_style_card_desc">A card at the bottom with Leave and Continue. Closes after 5 seconds.</string>
     <string name="focus_tools_reflect_style_banner_desc">A strip at the top. Swipe it away in any direction. Closes after 5 seconds.</string>
     <string name="focus_tools_reflect_manage">Manage</string>
+
+    <!-- Notification Settings -->
+    <string name="notif_settings_title">Notification Settings</string>
+    <string name="notif_master_title">Notification silencing</string>
+    <string name="notif_master_sub">Quiet the apps you pick, and other apps during Focus.</string>
+    <string name="notif_silence_section">Silence apps</string>
+    <string name="notif_silence_hint">These apps are silenced only during a Focus session. Silenced notifications return to the tray when the session ends.</string>
+    <string name="notif_state_on">Silenced</string>
+    <string name="notif_state_off">Not silenced</string>
+    <string name="notif_apps_empty">No apps found.</string>
+    <string name="notif_focus_section">During Focus</string>
+    <string name="notif_focus_title">Silence during Focus</string>
+    <string name="notif_focus_sub">While a session runs, notifications from other apps are held back.</string>
+    <string name="notif_own_section">Own alerts</string>
+    <string name="notif_calm_title">Calm Space reminders</string>
+    <string name="notif_calm_sub">Worry Time reminders</string>
+    <string name="notif_timer_title">Timer and study alerts</string>
+    <string name="notif_timer_sub">Not sent yet in this version.</string>
+    <string name="notif_wave_note">Wave playback controls are never silenced.</string>
+    <string name="notif_access_title">Notification access is off</string>
+    <string name="notif_access_sub">Turn it on so Focus Harbor can hold back notifications during Focus.</string>
+    <string name="notif_access_action">Open settings</string>
 </resources>
 

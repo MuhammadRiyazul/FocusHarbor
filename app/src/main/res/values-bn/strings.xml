@@ -1514,5 +1514,27 @@
     <string name="focus_tools_reflect_style_card_desc">নিচে একটি কার্ড, সাথে বের হন ও চালিয়ে যান। ৫ সেকেন্ড পর নিজে বন্ধ হবে।</string>
     <string name="focus_tools_reflect_style_banner_desc">উপরে একটি ব্যানার। যেকোনো দিকে swipe করে সরান। ৫ সেকেন্ড পর নিজে বন্ধ হবে।</string>
     <string name="focus_tools_reflect_manage">ঠিক করুন</string>
+
+    <!-- Notification Settings -->
+    <string name="notif_settings_title">নোটিফিকেশন সেটিংস</string>
+    <string name="notif_master_title">নোটিফিকেশন নীরব করা</string>
+    <string name="notif_master_sub">বেছে নেওয়া অ্যাপ এবং Focus চলাকালে অন্য অ্যাপের নোটিফিকেশন নীরব থাকবে।</string>
+    <string name="notif_silence_section">নীরব করার অ্যাপ</string>
+    <string name="notif_silence_hint">এই অ্যাপগুলো শুধু Focus session চলার সময় নীরব থাকবে। Session শেষ হলে নীরব করা নোটিফিকেশন আবার tray-তে আসবে।</string>
+    <string name="notif_state_on">নীরব</string>
+    <string name="notif_state_off">নীরব নয়</string>
+    <string name="notif_apps_empty">কোনো অ্যাপ পাওয়া যায়নি।</string>
+    <string name="notif_focus_section">Focus-এর সময়</string>
+    <string name="notif_focus_title">Focus-এর সময় নীরব করা</string>
+    <string name="notif_focus_sub">Session চলার সময় অন্য অ্যাপের নোটিফিকেশন আটকে রাখা হবে।</string>
+    <string name="notif_own_section">Focus Harbor-এর নিজের alert</string>
+    <string name="notif_calm_title">Calm Space রিমাইন্ডার</string>
+    <string name="notif_calm_sub">Worry Time-এর রিমাইন্ডার</string>
+    <string name="notif_timer_title">টাইমার ও স্টাডি alert</string>
+    <string name="notif_timer_sub">এই সংস্করণে এখনও পাঠানো হয় না।</string>
+    <string name="notif_wave_note">Wave-এর playback নিয়ন্ত্রণ কখনও নীরব হয় না।</string>
+    <string name="notif_access_title">Notification access বন্ধ আছে</string>
+    <string name="notif_access_sub">Focus-এর সময় নোটিফিকেশন আটকাতে এটি চালু করুন।</string>
+    <string name="notif_access_action">সেটিংস খুলুন</string>
 </resources>    
 

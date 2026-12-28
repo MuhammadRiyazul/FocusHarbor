@@ -79,7 +79,19 @@ class WaveMediaSessionService : MediaSessionService() {
             .build()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+    /**
+     * Media3 calls this for every controller that binds to the exported service. Only this app and
+     * trusted system controllers receive the session. Anyone else is refused before any command runs.
+     */
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
+        val allowed = WaveSourcePolicy.isAllowedController(
+            ownPackage = packageName,
+            controllerPackage = controllerInfo.packageName,
+            isTrusted = controllerInfo.isTrusted,
+        )
+        if (!allowed) Log.w(TAG, "Refused a Wave session connection from ${controllerInfo.packageName}")
+        return if (allowed) mediaSession else null
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val result = try {
@@ -88,6 +100,19 @@ class WaveMediaSessionService : MediaSessionService() {
             Log.e(TAG, "MediaSessionService rejected a Wave start command", error)
             playbackController?.reportPlaybackError()
             return START_NOT_STICKY
+        }
+        // The service is exported so Media3 can bind controllers, which means any installed app can
+        // send an intent with our custom command actions. Only commands carrying this process's token
+        // run. Media3's own internal actions are not in OWN_COMMAND_ACTIONS and pass through unchanged.
+        val commandAction = intent?.action
+        if (commandAction != null && commandAction in OWN_COMMAND_ACTIONS &&
+            !WaveSourcePolicy.isAuthorizedCommand(
+                expectedToken = playbackController?.authToken,
+                providedToken = intent?.getStringExtra(EXTRA_AUTH_TOKEN),
+            )
+        ) {
+            Log.w(TAG, "Ignoring Wave command from an unverified caller: $commandAction")
+            return result
         }
         try {
             when (intent?.action) {
@@ -154,6 +179,11 @@ class WaveMediaSessionService : MediaSessionService() {
         val uri = intent.getStringExtra(EXTRA_URI)?.takeIf { it.isNotBlank() }
             ?: mediaUris.firstOrNull()
             ?: throw IllegalArgumentException("The selected Wave item has no media URI")
+        (mediaUris.ifEmpty { listOf(uri) }).forEach { mediaUri ->
+            WaveSourcePolicy.sourceRejection(sourceKind, mediaUri)?.let { reason ->
+                throw IllegalArgumentException(reason)
+            }
+        }
         val title = intent.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank { "Wave audio" }
         val sourceMimeType = intent.getStringExtra(EXTRA_MIME_TYPE)
             ?.takeIf { it.startsWith("audio/", ignoreCase = true) }
@@ -807,5 +837,14 @@ class WaveMediaSessionService : MediaSessionService() {
         const val EXTRA_REPEAT = "wave_repeat"
         const val EXTRA_SOURCE_PLAYING = "wave_source_playing"
         const val EXTRA_AMBIENT_PLAYING = "wave_ambient_playing"
+        const val EXTRA_AUTH_TOKEN = "wave_auth_token"
+
+        /** The custom commands this app sends. Only these need the per-process token. */
+        private val OWN_COMMAND_ACTIONS: Set<String> = setOf(
+            ACTION_PLAY_MEDIA, ACTION_PLAY_AMBIENT, ACTION_PAUSE, ACTION_RESUME,
+            ACTION_PAUSE_SOURCE, ACTION_RESUME_SOURCE, ACTION_PAUSE_AMBIENT, ACTION_RESUME_AMBIENT,
+            ACTION_SET_VOLUME, ACTION_SET_SOURCE_VOLUME, ACTION_SET_LAYER_VOLUMES,
+            ACTION_CLEAR_AMBIENT, ACTION_CLEAR_SOURCE, ACTION_CLEAR,
+        )
     }
 }

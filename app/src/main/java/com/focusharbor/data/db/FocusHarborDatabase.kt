@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.focusharbor.data.db.dao.AppPreferencesDao
+import com.focusharbor.data.db.dao.NotificationSilenceRuleDao
 import com.focusharbor.data.db.dao.BlockedAttemptLogDao
 import com.focusharbor.data.db.dao.BlockedWebsiteDao
 import com.focusharbor.data.db.dao.EmergencyAllowanceStateDao
@@ -69,7 +70,7 @@ import com.focusharbor.data.db.entity.WorryTimeScheduleEntity
         WorryTimeScheduleEntity::class,
         ReportAggregateDailyEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class FocusHarborDatabase : RoomDatabase() {
@@ -89,6 +90,7 @@ abstract class FocusHarborDatabase : RoomDatabase() {
     abstract fun trackedAppDao(): TrackedAppDao
     abstract fun worryJournalEntryDao(): WorryJournalEntryDao
     abstract fun worryTimeScheduleDao(): WorryTimeScheduleDao
+    abstract fun notificationSilenceRuleDao(): NotificationSilenceRuleDao
 
     companion object {
         const val DATABASE_NAME = "focus_harbor.db"
@@ -157,8 +159,21 @@ abstract class FocusHarborDatabase : RoomDatabase() {
             }
         }
 
+        // Notification Settings: master switch and Calm Space alert gate.
+        val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE app_preferences ADD COLUMN notifMasterEnabled INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE app_preferences ADD COLUMN notifCalmAlertsEnabled INTEGER NOT NULL DEFAULT 1")
+                // Safety net: no earlier migration creates this table, so make sure it exists.
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS notification_silence_rules (" +
+                        "packageName TEXT NOT NULL PRIMARY KEY, isSilenced INTEGER NOT NULL)",
+                )
+            }
+        }
+
         val MIGRATIONS: Array<Migration> = arrayOf(
-            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
         )
 
         @Volatile

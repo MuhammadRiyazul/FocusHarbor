@@ -75,7 +75,9 @@ class WorryTimeReminderWorker(
             return Result.success()
         }
 
-        postReminderIfAllowed(preferences)
+        if (preferences.notifCalmAlertsEnabled) {
+            postReminderIfAllowed(preferences)
+        }
         WorryTimeReminderScheduler.enqueueNext(applicationContext, preferences.worryTime)
         return Result.success()
     }

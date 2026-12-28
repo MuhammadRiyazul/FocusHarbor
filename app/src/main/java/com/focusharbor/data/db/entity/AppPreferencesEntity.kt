@@ -62,6 +62,8 @@ data class AppPreferencesEntity(
 
     // Notifications (Epic L)
     val silenceDuringFocusSessionEnabled: Boolean = true,
+    val notifMasterEnabled: Boolean = true,
+    val notifCalmAlertsEnabled: Boolean = true,
     val focusHarborNotifSoundFocusSession: Boolean = true,
     val focusHarborNotifVibrateFocusSession: Boolean = true,
     val focusHarborNotifSoundStudyComplete: Boolean = true,

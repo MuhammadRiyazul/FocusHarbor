@@ -13,6 +13,7 @@ import com.focusharbor.data.repository.AppPreferencesRepository
 import com.focusharbor.data.repository.PauseAllowanceRepository
 import com.focusharbor.data.repository.BlockedWebsiteRepository
 import com.focusharbor.data.repository.CalmSpaceRepository
+import com.focusharbor.data.repository.NotificationSilenceRepository
 import com.focusharbor.data.repository.ScheduleRepository
 import com.focusharbor.data.repository.StudyDataRepository
 import com.focusharbor.data.repository.WaveRepository
@@ -75,6 +76,9 @@ class FocusHarborApplication : Application() {
         )
     }
 
+    val notificationSilenceRepository: NotificationSilenceRepository by lazy {
+        NotificationSilenceRepository(dao = database.notificationSilenceRuleDao())
+    }
     val pauseAllowanceRepository: PauseAllowanceRepository by lazy {
         PauseAllowanceRepository(
             database = database,

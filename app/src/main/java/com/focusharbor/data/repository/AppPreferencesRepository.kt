@@ -224,6 +224,16 @@ class AppPreferencesRepository(
         dao.updateSilenceDuringFocusSessionEnabled(enabled)
     }
 
+    suspend fun setNotifMasterEnabled(enabled: Boolean) {
+        ensureDefaultRow()
+        dao.updateNotifMasterEnabled(enabled)
+    }
+
+    suspend fun setNotifCalmAlertsEnabled(enabled: Boolean) {
+        ensureDefaultRow()
+        dao.updateNotifCalmAlertsEnabled(enabled)
+    }
+
     suspend fun updateStudyTimerSettings(
         focusMinutes: Int,
         shortBreakMinutes: Int,

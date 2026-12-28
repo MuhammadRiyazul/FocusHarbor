@@ -89,6 +89,7 @@ object FocusHarborRoutes {
     const val ROUTE_LANGUAGE_PICKER = "settings/language"
     const val ROUTE_PRIVACY_POLICY = "settings/privacy"
     const val ROUTE_PERMISSIONS = "settings/permissions"
+    const val ROUTE_NOTIFICATION_SETTINGS = "settings/notifications"
     const val ROUTE_HUB_CUSTOMIZE = "focus/customize"
     const val ROUTE_HOME_CUSTOMIZE = "home/customize"
     const val ROUTE_LOCK_PHONE = "focus/lock-phone"
@@ -162,6 +163,7 @@ object FocusHarborRoutes {
         ROUTE_LANGUAGE_PICKER to FocusHarborTab.SETTINGS,
         ROUTE_PRIVACY_POLICY to FocusHarborTab.SETTINGS,
         ROUTE_PERMISSIONS to FocusHarborTab.SETTINGS,
+        ROUTE_NOTIFICATION_SETTINGS to FocusHarborTab.SETTINGS,
     )
 
     fun tabForRoute(route: String?): FocusHarborTab =

@@ -20,6 +20,9 @@ interface PomodoroSessionDao {
     @Query("SELECT * FROM pomodoro_sessions WHERE id = :id")
     suspend fun getById(id: Long): PomodoroSessionEntity?
 
+    @Query("SELECT * FROM pomodoro_sessions WHERE status = 'running' AND segmentType = 'focus' ORDER BY id DESC LIMIT 1")
+    suspend fun getRunningFocus(): PomodoroSessionEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(entity: PomodoroSessionEntity): Long
 

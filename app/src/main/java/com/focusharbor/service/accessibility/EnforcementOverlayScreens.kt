@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -65,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusharbor.R
+import com.focusharbor.data.repository.FocusToolsPolicy
 import com.focusharbor.data.repository.PauseAllowanceRepository
 import com.focusharbor.platform.UsageStatsReader
 import com.focusharbor.ui.components.AppIcon
@@ -746,11 +748,15 @@ private fun HonestyReminderOverlay(
     val outlineColor = if (purple) Color(0xFF6272A4) else Color(0xFFC9D3C3)
 
     var remaining by remember(action) { mutableStateOf(action.reflectionSeconds.coerceAtLeast(0)) }
+    val currentOnContinue by rememberUpdatedState(onContinue)
+    val openAutomatically = action.afterPause == FocusToolsPolicy.HONESTY_AFTER_AUTO
     LaunchedEffect(action) {
         while (remaining > 0) {
             delay(1_000L)
             remaining -= 1
         }
+        // "Open automatically": the app opens as soon as the countdown ends, with no question popup.
+        if (openAutomatically) currentOnContinue()
     }
     val ready = remaining == 0
 

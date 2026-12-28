@@ -1,6 +1,11 @@
 package com.focusharbor.ui.settings
 
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +29,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -52,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusharbor.R
+import com.focusharbor.platform.LaunchableAppInfo
+import com.focusharbor.ui.components.AppIcon
 import com.focusharbor.data.db.entity.AppPreferencesEntity
 import com.focusharbor.platform.DeviceAdminHelper
 import com.focusharbor.platform.ProtectionEnvironmentStatus
@@ -81,6 +90,7 @@ fun SettingsRouteScreen(
     onOpenDashboardCustomization: (() -> Unit)? = null,
     onOpenPrivacyPolicy: (() -> Unit)? = null,
     onOpenPermissions: (() -> Unit)? = null,
+    onOpenNotificationSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = FocusHarborTheme.colors
@@ -206,7 +216,7 @@ fun SettingsRouteScreen(
                 iconKey = FocusHarborIcons.SETTINGS_NOTIFICATIONS,
                 title = titleNotifications,
                 subtitle = stringResource(R.string.settings_row_notifications_sub),
-                onClick = { onShowComingSoon(titleNotifications) },
+                onClick = onOpenNotificationSettings ?: { onShowComingSoon(titleNotifications) },
             )
             SettingsDivider()
             SettingsActionRow(
@@ -742,6 +752,7 @@ private fun SettingsSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     switchTag: String? = null,
+    enabled: Boolean = true,
 ) {
     val colors = FocusHarborTheme.colors
     val typography = FocusHarborTheme.typography
@@ -772,6 +783,7 @@ private fun SettingsSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             modifier = if (switchTag != null) Modifier.testTag(switchTag) else Modifier,
+            enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = if (colors.isDark) colors.background else colors.surface,
                 checkedTrackColor = colors.primarySage,
@@ -800,3 +812,245 @@ private fun SettingsIconBadge(iconKey: String) {
         )
     }
 }
+
+
+// ---------------------------------------------------------------------------
+// Notification Settings
+// ---------------------------------------------------------------------------
+
+@Composable
+fun NotificationSettingsScreen(
+    preferences: AppPreferencesEntity,
+    installedApps: List<LaunchableAppInfo>,
+    silencedPackages: Set<String>,
+    contentPadding: PaddingValues,
+    onBack: () -> Unit,
+    onMasterChanged: (Boolean) -> Unit,
+    onSilenceDuringFocusChanged: (Boolean) -> Unit,
+    onAppSilencedChanged: (packageName: String, silenced: Boolean) -> Unit,
+    onCalmAlertsChanged: (Boolean) -> Unit,
+) {
+    val colors = FocusHarborTheme.colors
+    val typography = FocusHarborTheme.typography
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    var listenerOn by remember { mutableStateOf(isNotificationListenerOn(context)) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                listenerOn = isNotificationListenerOn(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val masterOn = preferences.notifMasterEnabled
+    val apps = remember(installedApps, silencedPackages, context.packageName) {
+        installedApps
+            .filter { it.packageName != context.packageName }
+            .sortedWith(
+                compareByDescending<LaunchableAppInfo> { it.packageName in silencedPackages }
+                    .thenBy { it.displayName.lowercase() },
+            )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState())
+            .padding(
+                start = FocusHarborTheme.metrics.screenHorizontalPadding,
+                top = 8.dp,
+                end = FocusHarborTheme.metrics.screenHorizontalPadding,
+                bottom = contentPadding.calculateBottomPadding(),
+            ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(colors.primarySage.copy(alpha = 0.14f))
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                FocusHarborIcon(
+                    FocusHarborIcons.ACTION_BACK,
+                    stringResource(R.string.calm_back),
+                    size = 19.dp,
+                    tint = colors.forestText,
+                )
+            }
+            Text(
+                text = stringResource(R.string.notif_settings_title),
+                style = typography.h2,
+                color = colors.primaryText,
+            )
+        }
+
+        if (!listenerOn) {
+            SettingsGroupCard {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                        }
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.notif_access_title),
+                        style = typography.sm.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.primaryText,
+                    )
+                    Text(
+                        text = stringResource(R.string.notif_access_sub),
+                        style = typography.xs,
+                        color = colors.secondaryText,
+                    )
+                    Text(
+                        text = stringResource(R.string.notif_access_action),
+                        style = typography.xs.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.primarySage,
+                    )
+                }
+            }
+        }
+
+        SettingsGroupCard {
+            Column {
+                SettingsSwitchRow(
+                    iconKey = FocusHarborIcons.SETTINGS_NOTIFICATIONS,
+                    title = stringResource(R.string.notif_master_title),
+                    subtitle = stringResource(R.string.notif_master_sub),
+                    checked = masterOn,
+                    onCheckedChange = onMasterChanged,
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier.alpha(if (masterOn) 1f else 0.4f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SettingsSectionLabel(stringResource(R.string.notif_silence_section))
+            Text(
+                text = stringResource(R.string.notif_silence_hint),
+                style = typography.xs,
+                color = colors.secondaryText,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+            SettingsGroupCard {
+                Column {
+                    if (apps.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.notif_apps_empty),
+                            style = typography.xs,
+                            color = colors.secondaryText,
+                            modifier = Modifier.padding(14.dp),
+                        )
+                    }
+                    apps.forEachIndexed { index, app ->
+                        if (index > 0) SettingsDivider()
+                        val checked = app.packageName in silencedPackages
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = masterOn) { onAppSilencedChanged(app.packageName, !checked) }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            AppIcon(
+                                packageName = app.packageName,
+                                size = 34.dp,
+                                cornerRadius = 10.dp,
+                                fallbackAbbr = app.displayName.take(2).uppercase(),
+                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = app.displayName,
+                                    style = typography.sm.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.primaryText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (checked) R.string.notif_state_on else R.string.notif_state_off,
+                                    ),
+                                    style = typography.xs,
+                                    color = colors.secondaryText,
+                                )
+                            }
+                            Switch(
+                                checked = checked,
+                                onCheckedChange = { onAppSilencedChanged(app.packageName, it) },
+                                enabled = masterOn,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = if (colors.isDark) colors.background else colors.surface,
+                                    checkedTrackColor = colors.primarySage,
+                                    uncheckedTrackColor = colors.elevatedSurface,
+                                    uncheckedBorderColor = colors.outline,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+
+            SettingsSectionLabel(stringResource(R.string.notif_focus_section))
+            SettingsGroupCard {
+                Column {
+                    SettingsSwitchRow(
+                        iconKey = FocusHarborIcons.SETTINGS_NOTIFICATIONS,
+                        title = stringResource(R.string.notif_focus_title),
+                        subtitle = stringResource(R.string.notif_focus_sub),
+                        checked = preferences.silenceDuringFocusSessionEnabled,
+                        onCheckedChange = onSilenceDuringFocusChanged,
+                        enabled = masterOn,
+                    )
+                }
+            }
+
+            SettingsSectionLabel(stringResource(R.string.notif_own_section))
+            SettingsGroupCard {
+                Column {
+                    SettingsSwitchRow(
+                        iconKey = FocusHarborIcons.SETTINGS_NOTIFICATIONS,
+                        title = stringResource(R.string.notif_calm_title),
+                        subtitle = stringResource(R.string.notif_calm_sub),
+                        checked = preferences.notifCalmAlertsEnabled,
+                        onCheckedChange = onCalmAlertsChanged,
+                        enabled = masterOn,
+                    )
+                    SettingsDivider()
+                    // No timer notification is posted yet, so this switch cannot change anything.
+                    SettingsSwitchRow(
+                        iconKey = FocusHarborIcons.SETTINGS_NOTIFICATIONS,
+                        title = stringResource(R.string.notif_timer_title),
+                        subtitle = stringResource(R.string.notif_timer_sub),
+                        checked = true,
+                        onCheckedChange = {},
+                        enabled = false,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.notif_wave_note),
+                style = typography.xs,
+                color = colors.secondaryText,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+        }
+    }
+}
+
+private fun isNotificationListenerOn(context: Context): Boolean =
+    NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)

@@ -58,6 +58,15 @@ data class WavePlaybackState(
 /** Owns the Wave player state shared by Compose and the background MediaSessionService. */
 class WavePlaybackController(context: Context) {
     private val appContext = context.applicationContext
+
+    /**
+     * Per-process secret so the exported [WaveMediaSessionService] can tell its own app's
+     * control intents (ACTION_PLAY_MEDIA, ACTION_CLEAR, etc.) apart from intents that any other
+     * installed app could send to the same exported component. Never persisted or exposed
+     * outside this process, so another app cannot guess or read it.
+     */
+    val authToken: String = java.util.UUID.randomUUID().toString()
+
     private val mutableState = MutableStateFlow(WavePlaybackState())
     val state = mutableState.asStateFlow()
 
@@ -625,7 +634,9 @@ class WavePlaybackController(context: Context) {
         kind == WavePlaybackKind.QURAN || kind == WavePlaybackKind.MY_AUDIO
 
     private fun serviceIntent(action: String): Intent =
-        Intent(appContext, WaveMediaSessionService::class.java).setAction(action)
+        Intent(appContext, WaveMediaSessionService::class.java)
+            .setAction(action)
+            .putExtra(WaveMediaSessionService.EXTRA_AUTH_TOKEN, authToken)
 
     private companion object {
         const val TAG = "WavePlayback"

@@ -165,6 +165,7 @@ import com.focusharbor.ui.settings.CommitmentSecurityRouteScreen
 import com.focusharbor.ui.settings.HomeBackgroundPickerRouteScreen
 import com.focusharbor.ui.settings.AppearancePickerRouteScreen
 import com.focusharbor.ui.settings.LanguagePickerRouteScreen
+import com.focusharbor.ui.settings.NotificationSettingsScreen
 import com.focusharbor.ui.settings.SessionBackgroundPickerRouteScreen
 import com.focusharbor.ui.settings.SettingsRouteScreen
 import com.focusharbor.ui.setup.SetupFlowRules
@@ -352,6 +353,11 @@ fun FocusHarborApp(
     val installedAppsSnapshot = focusHarborApplication?.installedAppsCatalog?.snapshot
         ?.collectAsStateWithLifecycle(initialValue = null)?.value
     val studyInstalledApps = installedAppsSnapshot?.launchableApps.orEmpty()
+    val silencedNotificationPackages = focusHarborApplication?.notificationSilenceRepository
+        ?.observeSilencedPackages()
+        ?.collectAsStateWithLifecycle(initialValue = emptySet<String>())
+        ?.value
+        .orEmpty()
     // TikTok is intentionally omitted from App Blocker choices because Reels & Shorts has its own
     // full-app policy, but timed Focus Hub tools can still target it explicitly.
     val focusToolInstalledApps = remember(installedAppsSnapshot) {
@@ -1133,6 +1139,33 @@ fun FocusHarborApp(
                         contentBottomPadding = contentInsets,
                     )
                 }
+                composable(FocusHarborRoutes.ROUTE_NOTIFICATION_SETTINGS) {
+                    LaunchedEffect(focusHarborApplication) {
+                        focusHarborApplication?.notificationSilenceRepository?.ensureSeeded()
+                    }
+                    NotificationSettingsScreen(
+                        preferences = preferences,
+                        installedApps = focusToolInstalledApps,
+                        silencedPackages = silencedNotificationPackages,
+                        contentPadding = contentInsets,
+                        onBack = { navController.popBackStack() },
+                        onMasterChanged = { enabled ->
+                            coroutineScope.launch { preferencesRepository.setNotifMasterEnabled(enabled) }
+                        },
+                        onSilenceDuringFocusChanged = { enabled ->
+                            coroutineScope.launch { preferencesRepository.setSilenceDuringFocusSessionEnabled(enabled) }
+                        },
+                        onAppSilencedChanged = { packageName, silenced ->
+                            coroutineScope.launch {
+                                focusHarborApplication?.notificationSilenceRepository
+                                    ?.setSilenced(packageName, silenced)
+                            }
+                        },
+                        onCalmAlertsChanged = { enabled ->
+                            coroutineScope.launch { preferencesRepository.setNotifCalmAlertsEnabled(enabled) }
+                        },
+                    )
+                }
                 composable(FocusHarborRoutes.ROUTE_PRIVACY_POLICY) {
                     PrivacyPolicyScreen(
                         onBack = { navController.popBackStack() },
@@ -1708,6 +1741,9 @@ fun FocusHarborApp(
                         },
                         onOpenPermissions = {
                             navController.navigate(FocusHarborRoutes.ROUTE_PERMISSIONS) { launchSingleTop = true }
+                        },
+                        onOpenNotificationSettings = {
+                            navController.navigate(FocusHarborRoutes.ROUTE_NOTIFICATION_SETTINGS) { launchSingleTop = true }
                         },
                         onShowComingSoon = { featureName ->
                             showCapsuleToast(comingSoonFmt.format(featureName))

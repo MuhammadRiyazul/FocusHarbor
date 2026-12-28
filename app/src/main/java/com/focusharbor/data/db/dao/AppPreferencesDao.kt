@@ -114,6 +114,12 @@ interface AppPreferencesDao {
     @Query("UPDATE app_preferences SET silenceDuringFocusSessionEnabled = :enabled WHERE id = 1")
     suspend fun updateSilenceDuringFocusSessionEnabled(enabled: Boolean)
 
+    @Query("UPDATE app_preferences SET notifMasterEnabled = :enabled WHERE id = 1")
+    suspend fun updateNotifMasterEnabled(enabled: Boolean)
+
+    @Query("UPDATE app_preferences SET notifCalmAlertsEnabled = :enabled WHERE id = 1")
+    suspend fun updateNotifCalmAlertsEnabled(enabled: Boolean)
+
     @Query("UPDATE app_preferences SET pomodoroFocusMinutes = :focusMinutes, pomodoroShortBreakMinutes = :shortBreakMinutes, pomodoroLongBreakMinutes = :longBreakMinutes, pomodoroLongBreakEvery = :longBreakEvery WHERE id = 1")
     suspend fun updateStudyTimerSettings(focusMinutes: Int, shortBreakMinutes: Int, longBreakMinutes: Int, longBreakEvery: Int)
 
