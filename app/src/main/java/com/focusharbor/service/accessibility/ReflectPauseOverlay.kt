@@ -1,5 +1,7 @@
 package com.focusharbor.service.accessibility
 
+import kotlinx.coroutines.delay
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -20,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +70,12 @@ fun ReflectPauseOverlayScreen(
 ) {
     val colors = FocusHarborTheme.colors
     val typography = FocusHarborTheme.typography
+    val autoDismissContinue by rememberUpdatedState(onContinue)
+    // The reminder closes on its own after a few seconds. The timer keeps running and shows the next one.
+    LaunchedEffect(notice) {
+        delay(REFLECT_PAUSE_AUTO_DISMISS_MS)
+        autoDismissContinue()
+    }
     val subtitle = notice.todayMinutes?.let { minutes ->
         stringResource(R.string.reflect_pause_overlay_sub, notice.appLabel, minutes)
     } ?: stringResource(R.string.reflect_pause_overlay_sub_plain)
@@ -171,3 +180,6 @@ fun ReflectPauseOverlayScreen(
         }
     }
 }
+
+/** How long a Reflect Pause reminder stays on screen before it closes by itself. */
+private const val REFLECT_PAUSE_AUTO_DISMISS_MS = 5_000L

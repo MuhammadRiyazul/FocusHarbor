@@ -1,13 +1,17 @@
 package com.focusharbor.service.accessibility
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.format.DateFormat
+import androidx.core.content.ContextCompat
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -137,9 +141,39 @@ class FocusAccessibilityService : AccessibilityService() {
     /** Package whose Honesty Reminder already showed in the current foreground session. */
     private var honestyReminderShownPackage: String? = null
 
+    /**
+     * Stops the Reflect Pause timer when the screen turns off, so no reminder is counted while the phone is locked.
+     * On unlock, the timer restarts if the picked app is still the foreground app.
+     */
+    private val screenStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    cancelReflectPause()
+                    overlayController?.dismissReflectPause()
+                }
+                Intent.ACTION_USER_PRESENT -> {
+                    val app = applicationContext as? FocusHarborApplication ?: return
+                    val foregroundPackage = lastForegroundPackage ?: return
+                    val prefs = latestPreferences ?: return
+                    scheduleReflectPause(app, foregroundPackage, prefs)
+                }
+            }
+        }
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         _isConnected.value = true
+        ContextCompat.registerReceiver(
+            this,
+            screenStateReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
+            ContextCompat.RECEIVER_EXPORTED,
+        )
 
         val app = applicationContext as? FocusHarborApplication ?: return
         overlayController = FocusEnforcementOverlayController(this)
@@ -1883,6 +1917,7 @@ class FocusAccessibilityService : AccessibilityService() {
     private fun clearRuntimeScope() {
         overlayController = null
         cancelReflectPause()
+        runCatching { unregisterReceiver(screenStateReceiver) }
         prefsCollectorJob?.cancel()
         prefsCollectorJob = null
         environmentCollectorJob?.cancel()
