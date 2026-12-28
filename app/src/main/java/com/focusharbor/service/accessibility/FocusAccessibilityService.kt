@@ -396,6 +396,21 @@ class FocusAccessibilityService : AccessibilityService() {
             return
         }
 
+        if (targetPackage in AccessibilitySurfaceDetector.TIKTOK_PACKAGES) {
+            // TikTok's full block takes priority: no Honesty or Reflect Pause card should show on top of it.
+            val tiktokGate = AccessibilityBlockingGuard.evaluateBlockingGate(
+                protectionEnabled = prefs.protectionEnabled,
+                env = env,
+                isPaused = isProtectionTemporarilyPaused,
+                packageName = targetPackage,
+                systemExemptPackages = app.appBlockRulesRepository.systemPackagesSnapshot(),
+            )
+            if (tiktokGate is BlockingGateDecision.Enforce) {
+                redirectTikTokToHome(targetPackage)
+                return
+            }
+        }
+
         if (AccessibilitySurfaceDetector.isCandidatePackage(targetPackage)) {
             inspectReelsAndShortsSurface(
                 event = event,
