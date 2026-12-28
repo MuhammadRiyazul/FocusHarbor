@@ -270,8 +270,9 @@ class FocusAccessibilityService : AccessibilityService() {
                 // Returning to Focus Harbor breaks the previous external-app foreground chain.
                 // Clear the dedupe target so a timed block can fire when that same app is reopened.
                 lastForegroundPackage = null
-                cancelReflectPause()
-                overlayController?.dismissReflectPause()
+                // Do not cancel Reflect Pause here. Focus Harbor's own reminder window can emit events under
+                // this package, which would cancel the timer right after it shows. The timer checks
+                // lastForegroundPackage before showing, so leaving to Focus Harbor still stops the reminder.
             }
             return
         }
