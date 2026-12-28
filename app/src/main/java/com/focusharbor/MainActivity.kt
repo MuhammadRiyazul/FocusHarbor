@@ -46,6 +46,9 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         externalAllowanceRequest = extractAllowanceRequest(intent)
+        if (intent?.action == com.focusharbor.service.media.WaveOpenRequest.ACTION_OPEN_WAVE) {
+            com.focusharbor.service.media.WaveOpenRequest.request()
+        }
         val app = application as FocusHarborApplication
 
         setContent {
@@ -113,6 +116,9 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.action == com.focusharbor.service.media.WaveOpenRequest.ACTION_OPEN_WAVE) {
+            com.focusharbor.service.media.WaveOpenRequest.request()
+        }
         extractAllowanceRequest(intent)?.let { request ->
             externalAllowanceRequest = request
         }

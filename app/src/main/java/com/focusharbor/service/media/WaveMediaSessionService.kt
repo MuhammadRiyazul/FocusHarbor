@@ -1,5 +1,6 @@
 package com.focusharbor.service.media
 
+import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
@@ -14,6 +15,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.focusharbor.FocusHarborApplication
+import com.focusharbor.MainActivity
 
 /** Media3-backed Wave playback. MediaSessionService supplies background audio and system controls. */
 @OptIn(UnstableApi::class)
@@ -42,6 +44,19 @@ class WaveMediaSessionService : MediaSessionService() {
         super.onCreate()
         player = createPlayer(handleAudioFocus = true).apply {
             addListener(object : Player.Listener {
+                override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                    // Play and pause from the notification or system controls act on the whole Wave mix.
+                    // In-app buttons call the player directly and keep their own per-layer behaviour.
+                    if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE) return
+                    if (!playWhenReady) {
+                        ambientResumeAfterNotificationPause = ambientShouldPlay && ambientSources.isNotEmpty()
+                        pauseAmbient()
+                    } else if (ambientResumeAfterNotificationPause) {
+                        ambientResumeAfterNotificationPause = false
+                        if (ambientSources.isNotEmpty()) resumeAmbientLayers()
+                    }
+                }
+
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     if (activeKind == WavePlaybackKind.AMBIENT) {
                         syncAuxiliaryPlayers(isPlaying)
@@ -72,6 +87,7 @@ class WaveMediaSessionService : MediaSessionService() {
         }
         mediaSession = MediaSession.Builder(this, player)
             .setId("focus-harbor-wave")
+            .setSessionActivity(waveSessionActivity())
             .build()
     }
 
@@ -475,6 +491,29 @@ class WaveMediaSessionService : MediaSessionService() {
         } else {
             playMedia(intent)
         }
+    }
+
+    /** Ambient was playing when a notification pause stopped it, so a notification play can restore it. */
+    private var ambientResumeAfterNotificationPause = false
+
+    private fun resumeAmbientLayers() {
+        ambientShouldPlay = true
+        if (activeKind == WavePlaybackKind.AMBIENT) player.play()
+        ambientPlayers.values.toList().forEach(ExoPlayer::play)
+    }
+
+    /** Tapping the notification body or app icon opens Focus Harbor on the Wave section. */
+    private fun waveSessionActivity(): PendingIntent {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            action = WaveOpenRequest.ACTION_OPEN_WAVE
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        return PendingIntent.getActivity(
+            this,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     private fun pauseAmbient() {

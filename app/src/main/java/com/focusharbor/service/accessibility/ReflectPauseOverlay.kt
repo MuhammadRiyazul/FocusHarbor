@@ -2,7 +2,7 @@ package com.focusharbor.service.accessibility
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +20,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,9 +35,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.focusharbor.R
@@ -66,7 +71,11 @@ fun ReflectPauseOverlayScreen(
         stringResource(R.string.reflect_pause_overlay_sub, notice.appLabel, minutes)
     } ?: stringResource(R.string.reflect_pause_overlay_sub_plain)
     val messageText = PrototypeDefaults.localizeReflectPauseMessage(notice.message, notice.language)
-    val closeLabel = stringResource(R.string.reflect_pause_overlay_close_cd)
+    // Any swipe (left, right, up or down) on the card or banner dismisses it.
+    val density = LocalDensity.current
+    val swipeThresholdPx = with(density) { 48.dp.toPx() }
+    val currentOnContinue by rememberUpdatedState(onContinue)
+    var dragTotal by remember { mutableStateOf(Offset.Zero) }
     val shape = RoundedCornerShape(if (notice.bottomCard) 22.dp else 18.dp)
     val edgePadding = if (notice.bottomCard) Modifier.navigationBarsPadding() else Modifier.statusBarsPadding()
 
@@ -82,6 +91,17 @@ fun ReflectPauseOverlayScreen(
                 .fillMaxWidth()
                 .widthIn(max = 420.dp)
                 .shadow(10.dp, shape)
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { dragTotal = Offset.Zero },
+                        onDrag = { _, amount -> dragTotal += amount },
+                        onDragEnd = {
+                            if (dragTotal.getDistance() > swipeThresholdPx) currentOnContinue()
+                            dragTotal = Offset.Zero
+                        },
+                        onDragCancel = { dragTotal = Offset.Zero },
+                    )
+                }
                 .testTag("reflect_pause_overlay"),
             shape = shape,
             color = colors.elevatedSurface,
@@ -117,19 +137,6 @@ fun ReflectPauseOverlayScreen(
                             color = colors.secondaryText,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (!notice.bottomCard) {
-                        Text(
-                            text = "\u00D7",
-                            style = typography.focusHubCardTitle,
-                            color = colors.secondaryText,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clickable(onClick = onContinue)
-                                .semantics { contentDescription = closeLabel }
-                                .testTag("reflect_pause_close"),
                         )
                     }
                 }

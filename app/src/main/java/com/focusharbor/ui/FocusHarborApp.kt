@@ -250,6 +250,14 @@ fun FocusHarborApp(
         }
     }
 
+    val openWaveRequested by com.focusharbor.service.media.WaveOpenRequest.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(openWaveRequested) {
+        if (openWaveRequested) {
+            navController.navigate(FocusHarborTab.WAVE.route) { launchSingleTop = true }
+            com.focusharbor.service.media.WaveOpenRequest.consume()
+        }
+    }
+
     val isPinFullScreenActive = activePinSetupPurpose != null || showPinRecoveryOverlay
     val showBottomBar = FocusHarborRoutes.shouldShowBottomBar(
         route = currentRoute,
