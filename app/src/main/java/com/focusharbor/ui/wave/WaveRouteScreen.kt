@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -67,6 +69,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -1240,8 +1246,12 @@ private fun WaveSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     placeholderRes: Int = R.string.wave_search_placeholder,
+    autoFocus: Boolean = false,
+    showClear: Boolean = true,
 ) {
     val colors = FocusHarborTheme.colors
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(autoFocus) { if (autoFocus) focusRequester.requestFocus() }
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val scrollIntoViewScope = rememberCoroutineScope()
     Surface(
@@ -1262,6 +1272,7 @@ private fun WaveSearchField(
                     onValueChange = onQueryChange,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .focusRequester(focusRequester)
                         .bringIntoViewRequester(bringIntoViewRequester)
                         .onFocusChanged { focusState ->
                             if (focusState.isFocused) {
@@ -1272,7 +1283,7 @@ private fun WaveSearchField(
                     textStyle = FocusHarborTheme.typography.sm.copy(color = colors.primaryText),
                 )
             }
-            if (query.isNotBlank()) {
+            if (query.isNotBlank() && showClear) {
                 FocusHarborIcon(
                     FocusHarborIcons.X,
                     contentDescription = stringResource(R.string.wave_clear_search),
@@ -1464,7 +1475,7 @@ internal fun WaveFloatingMixer(
                 .fillMaxSize()
                 .navigationBarsPadding(),
         ) {
-            val panelMaxHeight = maxHeight * 0.62f
+            val panelMaxHeight = this.maxHeight * 0.62f
             val panelContentMaxHeight = (panelMaxHeight - 32.dp).coerceAtLeast(140.dp)
             val panelBottomOffset = bottomBarHeight + bottomBarMargin + 8.dp +
                 if (hasMiniPlayer) 58.dp else 8.dp
@@ -1682,7 +1693,7 @@ internal fun WaveFloatingMixer(
 
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                         // Keep at least 88 dp for the slider, matching the sound-row minimum.
-                        val showMasterLabel = maxWidth >= 268.dp
+                        val showMasterLabel = this.maxWidth >= 268.dp
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1722,7 +1733,7 @@ internal fun WaveFloatingMixer(
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun WaveQuranDialog(
     selectedSurah: Int,
@@ -1743,6 +1754,7 @@ internal fun WaveQuranDialog(
     val safeSurah = selectedSurah.coerceIn(1, WaveCatalog.surahNames.size)
     val surahName = WaveCatalog.surahNames[safeSurah - 1]
     val reciter = WaveCatalog.reciters.firstOrNull { it.id == selectedReciter } ?: WaveCatalog.reciters.first()
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     val normalizedQuery = query.trim().lowercase().filter { it.isLetterOrDigit() }
     val matchingSurahs = remember(normalizedQuery) {
         WaveCatalog.surahNames.mapIndexedNotNull { index, name ->
@@ -1860,11 +1872,18 @@ internal fun WaveQuranDialog(
                 }
             }
 
-            WaveSearchField(
-                query = query,
-                onQueryChange = onQueryChange,
-                placeholderRes = R.string.wave_quran_search_placeholder,
-            )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                WaveSearchField(
+                    query = query,
+                    onQueryChange = onQueryChange,
+                    placeholderRes = R.string.wave_quran_search_placeholder,
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable { searchOpen = true },
+                )
+            }
 
             Surface(
                 shape = RoundedCornerShape(14.dp),
@@ -1874,7 +1893,7 @@ internal fun WaveQuranDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 200.dp)
+                        .heightIn(max = 240.dp)
                         .verticalScroll(rememberScrollState()),
                 ) {
                     matchingSurahs.forEach { (number, name) ->
@@ -1917,18 +1936,106 @@ internal fun WaveQuranDialog(
                 }
             }
 
+            if (searchOpen) {
+                Dialog(
+                    onDismissRequest = { searchOpen = false },
+                    properties = DialogProperties(usePlatformDefaultWidth = false),
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(0.62f)
+                            .padding(horizontal = 16.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        color = colors.surface,
+                        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f)),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(14.dp)
+                                .imePadding(),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    WaveSearchField(
+                                        query = query,
+                                        onQueryChange = onQueryChange,
+                                        placeholderRes = R.string.wave_quran_search_placeholder,
+                                        autoFocus = true,
+                                        showClear = false,
+                                    )
+                                }
+                                IconButton(onClick = { searchOpen = false }, modifier = Modifier.size(36.dp)) {
+                                    FocusHarborIcon(FocusHarborIcons.X, stringResource(R.string.wave_close), size = 18.dp, tint = colors.secondaryText)
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                items(matchingSurahs, key = { it.first }) { (number, name) ->
+                                    val selected = number == safeSurah
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(if (selected) colors.primarySage.copy(alpha = 0.2f) else Color.Transparent)
+                                            .clickable {
+                                                onSurahChange(number)
+                                                searchOpen = false
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Text(
+                                            number.toString(),
+                                            modifier = Modifier.width(28.dp),
+                                            style = FocusHarborTheme.typography.tinyLabel.copy(fontWeight = FontWeight.SemiBold),
+                                            color = colors.secondaryText,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                        )
+                                        Text(
+                                            name,
+                                            modifier = Modifier.weight(1f),
+                                            style = FocusHarborTheme.typography.sm.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+                                            color = colors.primaryText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (selected) FocusHarborIcon("check", null, size = 16.dp, tint = colors.forestText)
+                                    }
+                                }
+                                if (matchingSurahs.isEmpty()) {
+                                    item {
+                                        Text(
+                                            stringResource(R.string.wave_quran_no_surah_matches),
+                                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                            style = FocusHarborTheme.typography.xs,
+                                            color = colors.secondaryText,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             Text(
                 stringResource(R.string.wave_quran_reciter),
                 style = FocusHarborTheme.typography.tinyLabel.copy(fontWeight = FontWeight.Bold),
                 color = colors.secondaryText,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 WaveCatalog.reciters.forEach { item ->
                     WaveFilterChip(
-                        label = item.shortName,
+                        label = item.name,
                         count = 0,
                         showCount = false,
                         selected = item.id == reciter.id,

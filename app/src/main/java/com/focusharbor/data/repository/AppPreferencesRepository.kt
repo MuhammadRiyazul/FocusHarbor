@@ -282,7 +282,10 @@ class AppPreferencesRepository(
 
     suspend fun setQuranReciter(reciter: String) {
         ensureDefaultRow()
-        val allowed = setOf("alafasy", "husary", "minshawi", "abdulbasit")
+        val allowed = setOf(
+            "alafasy", "yasser", "sudais", "maher", "abdulbasitmurattal", "abdulbasit",
+            "saud", "husary", "minshawi", "hudhaify", "abubakr",
+        )
         dao.updateQuranReciter(reciter.takeIf { it in allowed } ?: "alafasy")
     }
 

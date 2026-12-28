@@ -146,10 +146,17 @@ internal object WaveCatalog {
     )
 
     val reciters = listOf(
-        Reciter("alafasy", "Mishary Rashid Alafasy", "Alafasy_128kbps", "Mishary Alafasy"),
-        Reciter("husary", "Mahmoud Khalil Al-Husary", "Husary_128kbps", "Al-Husary"),
-        Reciter("minshawi", "Mohamed Siddiq al-Minshawi (Murattal)", "Minshawy_Murattal_128kbps", "Al-Minshawi"),
-        Reciter("abdulbasit", "Abdul Basit Abdus-Samad (Mujawwad)", "Abdul_Basit_Mujawwad_128kbps", "Abdul Basit"),
+        Reciter("alafasy", "Mishary Rashid Alafasy", "Alafasy_128kbps", "Alafasy"),
+        Reciter("yasser", "Yasser Ad-Dussary", "Yasser_Ad-Dussary_128kbps", "Yasser"),
+        Reciter("sudais", "Abdurrahmaan As-Sudais", "Abdurrahmaan_As-Sudais_192kbps", "Sudais"),
+        Reciter("maher", "Maher Al Muaiqly", "MaherAlMuaiqly128kbps", "Maher"),
+        Reciter("abdulbasitmurattal", "Abdul Basit Abdus-Samad (Murattal)", "Abdul_Basit_Murattal_192kbps", "Basit Murattal"),
+        Reciter("abdulbasit", "Abdul Basit Abdus-Samad (Mujawwad)", "Abdul_Basit_Mujawwad_128kbps", "Basit Mujawwad"),
+        Reciter("saud", "Saud Ash-Shuraim", "Saood_ash-Shuraym_128kbps", "Shuraim"),
+        Reciter("husary", "Mahmoud Khalil Al-Husary", "Husary_128kbps", "Husary"),
+        Reciter("minshawi", "Mohamed Siddiq al-Minshawi (Murattal)", "Minshawy_Murattal_128kbps", "Minshawi"),
+        Reciter("hudhaify", "Ali Al-Hudhaify", "Hudhaify_128kbps", "Hudhaify"),
+        Reciter("abubakr", "Abu Bakr Ash-Shaatree", "Abu_Bakr_Ash-Shaatree_128kbps", "Shaatree"),
     )
 
     // EveryAyah serves verse files as SSSAAA.mp3, not a single SSS.mp3 per surah.
