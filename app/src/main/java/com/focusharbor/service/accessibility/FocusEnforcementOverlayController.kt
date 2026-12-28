@@ -74,6 +74,11 @@ class FocusEnforcementOverlayController(
     private var warningLifecycleOwner: OverlayLifecycleOwner? = null
     private var warningDismissJob: Job? = null
 
+    private var reflectNotice by mutableStateOf<ReflectPauseNotice?>(null)
+    private var reflectContainer: FrameLayout? = null
+    private var reflectLifecycleOwner: OverlayLifecycleOwner? = null
+    private var reflectStopHandler: (() -> Unit)? = null
+
     private var blockingContainer: FrameLayout? = null
     private var blockingWindowShown: Boolean = false
     private var blockingLifecycleOwner: OverlayLifecycleOwner? = null
@@ -141,6 +146,30 @@ class FocusEnforcementOverlayController(
                 delay(WARNING_AUTO_DISMISS_MS)
                 dismissWarningInternal()
             }
+        }
+    }
+
+    /**
+     * Shows a Reflect Pause reminder in its own non-blocking window. Skipped when a blocking
+     * overlay is already on screen. Dismissed by Continue, the banner close mark, or [dismissReflectPause].
+     */
+    fun showReflectPause(notice: ReflectPauseNotice, onStop: () -> Unit) {
+        if (isDestroyed || !mainScope.isActive) return
+        mainScope.launch {
+            if (isDestroyed || blockingState != null) return@launch
+            reflectStopHandler = onStop
+            reflectNotice = notice
+            if (!ensureReflectWindowAttached(notice.bottomCard)) {
+                Log.w("ReflectPause", "window_attach_failed pkg=${notice.packageName}")
+                dismissReflectInternal()
+            }
+        }
+    }
+
+    fun dismissReflectPause() {
+        if (isDestroyed || !mainScope.isActive) return
+        mainScope.launch {
+            dismissReflectInternal()
         }
     }
 
@@ -293,6 +322,7 @@ class FocusEnforcementOverlayController(
         if (isDestroyed || !mainScope.isActive) return
         mainScope.launch {
             dismissWarningInternal()
+            dismissReflectInternal()
             dismissBlockingInternal()
         }
     }
@@ -306,11 +336,13 @@ class FocusEnforcementOverlayController(
         }.getOrDefault(false)
         if (isOnMainThread) {
             dismissWarningInternal()
+            dismissReflectInternal()
             dismissBlockingInternal(removeWindow = true)
             mainScope.cancel()
         } else if (mainScope.isActive) {
             mainScope.launch {
                 dismissWarningInternal()
+                dismissReflectInternal()
                 dismissBlockingInternal(removeWindow = true)
             }.invokeOnCompletion {
                 mainScope.cancel()
@@ -387,6 +419,72 @@ class FocusEnforcementOverlayController(
             }
         }
         blockingWindowShown = shown
+    }
+
+    private fun dismissReflectInternal() {
+        reflectNotice = null
+        reflectStopHandler = null
+        reflectContainer?.let { container ->
+            runCatching { windowManager?.removeViewImmediate(container) }
+        }
+        reflectLifecycleOwner?.destroy()
+        reflectLifecycleOwner = null
+        reflectContainer = null
+    }
+
+    private fun ensureReflectWindowAttached(bottomCard: Boolean): Boolean {
+        val wm = windowManager ?: return false
+        val existing = reflectContainer
+        if (existing != null) {
+            // Rebuild so the window gravity matches the current style (card at bottom, banner at top).
+            runCatching { wm.removeViewImmediate(existing) }
+            reflectLifecycleOwner?.destroy()
+            reflectLifecycleOwner = null
+            reflectContainer = null
+        }
+
+        val owner = OverlayLifecycleOwner().apply { createAndResume() }
+        val composeView = ComposeView(service).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            setContent {
+                val activeNotice = reflectNotice
+                if (activeNotice != null) {
+                    FocusHarborTheme(
+                        themeMode = themeModeState,
+                        language = languageState,
+                    ) {
+                        ReflectPauseOverlayScreen(
+                            notice = activeNotice,
+                            onStop = {
+                                val stop = reflectStopHandler
+                                dismissReflectInternal()
+                                stop?.invoke()
+                            },
+                            onContinue = { dismissReflectInternal() },
+                        )
+                    }
+                }
+            }
+        }
+        val container = FrameLayout(service).apply {
+            setViewTreeLifecycleOwner(owner)
+            setViewTreeViewModelStoreOwner(owner)
+            setViewTreeSavedStateRegistryOwner(owner)
+            addView(composeView)
+        }
+
+        val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        val gravity = if (bottomCard) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        return if (addOverlayViewWithFallback(wm, container, WindowManager.LayoutParams.WRAP_CONTENT, flags, gravity)) {
+            reflectContainer = container
+            reflectLifecycleOwner = owner
+            true
+        } else {
+            owner.destroy()
+            false
+        }
     }
 
     private fun ensureWarningWindowAttached(): Boolean {

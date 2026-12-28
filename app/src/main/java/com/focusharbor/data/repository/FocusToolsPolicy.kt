@@ -84,6 +84,25 @@ object FocusToolsPolicy {
     const val REFLECT_PAUSE_MESSAGE_MAX_LENGTH = 80
     const val REFLECT_PAUSE_MAX_MESSAGES = 30
 
+    /** True when Reflect Pause is on and the app is one of the picked apps. */
+    fun reflectPauseAppPicked(state: ReflectPauseState, packageName: String, displayName: String): Boolean =
+        state.on && matchesAppIdentifier(state.apps, packageName, displayName)
+
+    /**
+     * Picks one of the messages that are on, at random. Avoids repeating [previous] when another
+     * message is available. Returns null when no message is on.
+     */
+    fun pickReflectPauseMessage(
+        state: ReflectPauseState,
+        previous: String?,
+        random: java.util.Random = java.util.Random(),
+    ): String? {
+        val on = state.messages.filter { it.on }.map { it.text }
+        if (on.isEmpty()) return null
+        val pool = if (on.size > 1 && previous != null) on.filter { it != previous }.ifEmpty { on } else on
+        return pool[random.nextInt(pool.size)]
+    }
+
     fun parseReflectPause(raw: String?): ReflectPauseState = runCatching {
         normaliseReflectPause(PrototypeDefaults.json.decodeFromString<ReflectPauseState>(raw.orEmpty()))
     }.getOrDefault(ReflectPauseState())

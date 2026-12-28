@@ -39,6 +39,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -74,6 +75,9 @@ class FocusAccessibilityService : AccessibilityService() {
 
     @Volatile
     private var latestPreferences: AppPreferencesEntity? = null
+
+    /** Repeating Reflect Pause timer for the app in the foreground. Cancelled when the user leaves it. */
+    private var reflectPauseJob: Job? = null
 
     @Volatile
     private var latestBlockedDomains: List<String> = emptyList()
@@ -266,6 +270,8 @@ class FocusAccessibilityService : AccessibilityService() {
                 // Returning to Focus Harbor breaks the previous external-app foreground chain.
                 // Clear the dedupe target so a timed block can fire when that same app is reopened.
                 lastForegroundPackage = null
+                cancelReflectPause()
+                overlayController?.dismissReflectPause()
             }
             return
         }
@@ -289,6 +295,8 @@ class FocusAccessibilityService : AccessibilityService() {
                 "foreground_transition pkg=$targetPackage uptimeMs=${SystemClock.uptimeMillis()}",
             )
             lastForegroundPackage = targetPackage
+            cancelReflectPause()
+            overlayController?.dismissReflectPause()
             if (honestyReminderShownPackage != targetPackage) honestyReminderShownPackage = null
             lastLoggedKey = null
             lastLoggedBlockedUrl = null
@@ -365,6 +373,7 @@ class FocusAccessibilityService : AccessibilityService() {
 
         if (isForegroundTransition) {
             recomputeActiveProfileUnion(app)
+            scheduleReflectPause(app, targetPackage, prefs)
             if (maybeShowFocusToolInterruption(app, targetPackage, prefs, env)) {
                 return
             }
@@ -405,6 +414,97 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     /** Applies timed app lockouts and the intention prompt at the first foreground transition. */
+    private fun cancelReflectPause() {
+        reflectPauseJob?.cancel()
+        reflectPauseJob = null
+    }
+
+    /**
+     * Starts the Reflect Pause timer when a picked app comes to the foreground. After each interval
+     * the reminder shows if the user is still in that app. The timer repeats every interval until
+     * the user leaves the app. Nothing is blocked.
+     */
+    private fun scheduleReflectPause(
+        app: FocusHarborApplication,
+        targetPackage: String,
+        prefs: AppPreferencesEntity,
+    ) {
+        cancelReflectPause()
+        val displayName = resolveAppLabel(
+            app = app,
+            packageName = targetPackage,
+            fallback = latestTrackedAppsByPackage?.get(targetPackage)?.displayName,
+        )
+        val initial = FocusToolsPolicy.parseReflectPause(prefs.reflectPauseJson)
+        if (!FocusToolsPolicy.reflectPauseAppPicked(initial, targetPackage, displayName)) {
+            if (initial.on) Log.i(REFLECT_PAUSE_TAG, "not_picked pkg=$targetPackage label=$displayName apps=${initial.apps}")
+            return
+        }
+        val scope = serviceScope ?: run {
+            Log.w(REFLECT_PAUSE_TAG, "no_scope pkg=$targetPackage")
+            return
+        }
+        Log.i(REFLECT_PAUSE_TAG, "scheduled pkg=$targetPackage minutes=${initial.minutes} style=${initial.style}")
+        reflectPauseJob = scope.launch {
+            var previousMessage: String? = null
+            while (isActive) {
+                // Re-read settings each round so changes in the Focus Hub apply without restarting.
+                val current = FocusToolsPolicy.parseReflectPause(
+                    latestPreferences?.reflectPauseJson ?: prefs.reflectPauseJson,
+                )
+                if (!FocusToolsPolicy.reflectPauseAppPicked(current, targetPackage, displayName)) {
+                    Log.i(REFLECT_PAUSE_TAG, "stop_settings_changed pkg=$targetPackage")
+                    break
+                }
+                delay(current.minutes * 60_000L)
+                val message = FocusToolsPolicy.pickReflectPauseMessage(current, previousMessage)
+                if (message == null) {
+                    Log.i(REFLECT_PAUSE_TAG, "no_message_on pkg=$targetPackage")
+                    break
+                }
+                val stillInApp = withContext(Dispatchers.Main.immediate) {
+                    if (lastForegroundPackage != targetPackage) {
+                        Log.i(REFLECT_PAUSE_TAG, "left_app pkg=$targetPackage")
+                        return@withContext false
+                    }
+                    val livePrefs = latestPreferences ?: return@withContext true
+                    val env = app.protectionMonitor.environmentFlow.value
+                    val gate = AccessibilityBlockingGuard.evaluateBlockingGate(
+                        protectionEnabled = livePrefs.protectionEnabled,
+                        env = env,
+                        isPaused = isProtectionTemporarilyPaused,
+                        packageName = targetPackage,
+                        systemExemptPackages = app.appBlockRulesRepository.systemPackagesSnapshot(),
+                    )
+                    val overlays = overlayController
+                    if (gate !is BlockingGateDecision.Enforce) {
+                        Log.i(REFLECT_PAUSE_TAG, "skip_gate pkg=$targetPackage gate=$gate")
+                    } else if (overlays == null) {
+                        Log.w(REFLECT_PAUSE_TAG, "skip_no_overlay pkg=$targetPackage")
+                    } else if (overlays.isFullScreenOverlayVisible()) {
+                        Log.i(REFLECT_PAUSE_TAG, "skip_blocking_visible pkg=$targetPackage")
+                    }
+                    if (gate is BlockingGateDecision.Enforce && overlays != null && !overlays.isFullScreenOverlayVisible()) {
+                        Log.i(REFLECT_PAUSE_TAG, "show pkg=$targetPackage style=${current.style}")
+                        previousMessage = message
+                        overlays.showReflectPause(
+                            notice = ReflectPauseNotice(
+                                packageName = targetPackage,
+                                appLabel = displayName,
+                                message = message,
+                                minutes = current.minutes,
+                                bottomCard = current.style == FocusToolsPolicy.REFLECT_PAUSE_STYLE_CARD,
+                            ),
+                            onStop = { performGlobalAction(GLOBAL_ACTION_HOME) },
+                        )
+                    }
+                    true
+                }
+                if (!stillInApp) break
+            }
+        }
+    }
+
     private fun maybeShowFocusToolInterruption(
         app: FocusHarborApplication,
         targetPackage: String,
@@ -1766,6 +1866,7 @@ class FocusAccessibilityService : AccessibilityService() {
 
     private fun clearRuntimeScope() {
         overlayController = null
+        cancelReflectPause()
         prefsCollectorJob?.cancel()
         prefsCollectorJob = null
         environmentCollectorJob?.cancel()
@@ -1842,3 +1943,6 @@ class FocusAccessibilityService : AccessibilityService() {
         }
     }
 }
+
+/** Logcat tag for Reflect Pause decisions. Filter Logcat by this tag to see why a reminder did or did not show. */
+private const val REFLECT_PAUSE_TAG = "ReflectPause"

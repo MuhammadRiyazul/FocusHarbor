@@ -1499,5 +1499,9 @@
     <string name="perm_title_audio_files">My Audio-এর অডিও ফাইল</string>
     <string name="perm_why_audio_files">ফাইল সিস্টেম picker দিয়ে বাছাই হয়। কোনো storage অ্যাক্সেস চাওয়া হয় না।</string>
     <string name="perm_status_not_needed">লাগবে না</string>
+    <string name="reflect_pause_overlay_sub">%1$s-এ আপনি %2$d মিনিট ধরে আছেন</string>
+    <string name="reflect_pause_overlay_stop">এখন বন্ধ করুন</string>
+    <string name="reflect_pause_overlay_continue">চালিয়ে যান</string>
+    <string name="reflect_pause_overlay_close_cd">মনে করিয়ে দেওয়া সরান</string>
 </resources>    
 
