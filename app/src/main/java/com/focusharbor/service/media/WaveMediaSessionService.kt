@@ -9,6 +9,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -44,19 +45,6 @@ class WaveMediaSessionService : MediaSessionService() {
         super.onCreate()
         player = createPlayer(handleAudioFocus = true).apply {
             addListener(object : Player.Listener {
-                override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                    // Play and pause from the notification or system controls act on the whole Wave mix.
-                    // In-app buttons call the player directly and keep their own per-layer behaviour.
-                    if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE) return
-                    if (!playWhenReady) {
-                        ambientResumeAfterNotificationPause = ambientShouldPlay && ambientSources.isNotEmpty()
-                        pauseAmbient()
-                    } else if (ambientResumeAfterNotificationPause) {
-                        ambientResumeAfterNotificationPause = false
-                        if (ambientSources.isNotEmpty()) resumeAmbientLayers()
-                    }
-                }
-
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     if (activeKind == WavePlaybackKind.AMBIENT) {
                         syncAuxiliaryPlayers(isPlaying)
@@ -85,7 +73,7 @@ class WaveMediaSessionService : MediaSessionService() {
                 }
             })
         }
-        mediaSession = MediaSession.Builder(this, player)
+        mediaSession = MediaSession.Builder(this, WaveSessionPlayer(player))
             .setId("focus-harbor-wave")
             .setSessionActivity(waveSessionActivity())
             .build()
@@ -494,7 +482,31 @@ class WaveMediaSessionService : MediaSessionService() {
     }
 
     /** Ambient was playing when a notification pause stopped it, so a notification play can restore it. */
-    private var ambientResumeAfterNotificationPause = false
+    private var ambientWasPlayingBeforeNotificationPause = false
+
+    /**
+     * Sits in front of the main player for the MediaSession only, so notification, lock-screen and
+     * headset commands act on the whole Wave mix (Quran/source plus every ambient layer).
+     * In-app buttons use the service intents and are not affected.
+     */
+    private inner class WaveSessionPlayer(private val main: ExoPlayer) : ForwardingPlayer(main) {
+        override fun play() = applyPlayWhenReady(true)
+
+        override fun pause() = applyPlayWhenReady(false)
+
+        override fun setPlayWhenReady(playWhenReady: Boolean) = applyPlayWhenReady(playWhenReady)
+
+        private fun applyPlayWhenReady(playWhenReady: Boolean) {
+            if (playWhenReady) {
+                main.play()
+                if (ambientWasPlayingBeforeNotificationPause && ambientSources.isNotEmpty()) resumeAmbientLayers()
+                ambientWasPlayingBeforeNotificationPause = false
+            } else {
+                ambientWasPlayingBeforeNotificationPause = ambientShouldPlay && ambientSources.isNotEmpty()
+                pauseAllPlayers()
+            }
+        }
+    }
 
     private fun resumeAmbientLayers() {
         ambientShouldPlay = true
