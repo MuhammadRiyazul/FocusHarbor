@@ -524,6 +524,74 @@ class TamperDetectionTest {
         override suspend fun updateStrictBypassDay(day: String?) {
             state.value = state.value?.copy(strictBypassDay = day)
         }
+
+        override suspend fun updateHomeBackgroundOption(option: Int) {
+            state.value = state.value?.copy(homeBackgroundOption = option)
+        }
+
+        override suspend fun updateSessionBackgroundOption(option: Int) {
+            state.value = state.value?.copy(sessionBackgroundOption = option)
+        }
+
+        override suspend fun updateHonestyReminderJson(stateJson: String) {
+            state.value = state.value?.copy(honestyReminderJson = stateJson)
+        }
+
+        override suspend fun updateKeepMeOutJson(entriesJson: String) {
+            state.value = state.value?.copy(keepMeOutJson = entriesJson)
+        }
+
+        override suspend fun updateLockPhoneJson(stateJson: String) {
+            state.value = state.value?.copy(lockphoneJson = stateJson)
+        }
+
+        override suspend fun updateReflectPauseJson(stateJson: String) {
+            state.value = state.value?.copy(reflectPauseJson = stateJson)
+        }
+
+        override suspend fun updateMindfulScroll(enabled: Boolean, threshold: Int, durationSeconds: Int) {
+            state.value = state.value?.copy(scrollDelayEnabled = enabled, scrollDelayThreshold = threshold, scrollDelayMinDurationSeconds = durationSeconds)
+        }
+
+        override suspend fun updateSilenceDuringFocusSessionEnabled(enabled: Boolean) {
+            state.value = state.value?.copy(silenceDuringFocusSessionEnabled = enabled)
+        }
+
+        override suspend fun updateStudyTimerSettings(focusMinutes: Int, shortBreakMinutes: Int, longBreakMinutes: Int, longBreakEvery: Int) {
+            state.value = state.value?.copy(pomodoroFocusMinutes = focusMinutes, pomodoroShortBreakMinutes = shortBreakMinutes, pomodoroLongBreakMinutes = longBreakMinutes, pomodoroLongBreakEvery = longBreakEvery)
+        }
+
+        override suspend fun updateStudyAllowedApps(appsJson: String) {
+            state.value = state.value?.copy(studyAllowedAppsJson = appsJson)
+        }
+
+        override suspend fun updateWaveMasterVolume(volume: Int) {
+            state.value = state.value?.copy(waveMasterVolume = volume)
+        }
+
+        override suspend fun updateWaveLovedJson(lovedJson: String) {
+            state.value = state.value?.copy(waveLovedJson = lovedJson)
+        }
+
+        override suspend fun updateQuranReciter(reciter: String) {
+            state.value = state.value?.copy(quranReciter = reciter)
+        }
+
+        override suspend fun updateQuranSource(source: String) {
+            state.value = state.value?.copy(quranSource = source)
+        }
+
+        override suspend fun updateCalmSpaceThoughtLabelingEnabled(enabled: Boolean) {
+            state.value = state.value?.copy(calmSpaceThoughtLabelingEnabled = enabled)
+        }
+
+        override suspend fun updateCalmSpaceWorryTimeEnabled(enabled: Boolean) {
+            state.value = state.value?.copy(calmSpaceWorryTimeEnabled = enabled)
+        }
+
+        override suspend fun updateCalmSpaceWorrySchedule(time: String, durationMinutes: Int, reminderEnabled: Boolean) {
+            state.value = state.value?.copy(worryTime = time, worryDurationMinutes = durationMinutes, worryReminderEnabled = reminderEnabled)
+        }
     }
 
     private class InMemoryStartupPreferencesStore : StartupPreferencesStore {
