@@ -14,68 +14,61 @@ import org.junit.Test
 class AttemptCounterTest {
 
     @Test
-    fun threeAttemptsProduceTwoBlockCardsThenHardLockAndResetCounterToZero() = runTest {
+    fun fiveAttemptsProduceFourBlockCardsThenHardLockAndResetCounterToZero() = runTest {
         var now = 1_000L
         val dao = InMemoryBlockedAttemptLogDao()
         val counter = AttemptCounter(blockedAttemptLogDao = dao, clockMillis = { now })
+        val pkg = AccessibilitySurfaceDetector.PACKAGE_INSTAGRAM
 
-        val first = counter.onSurfaceDetected(
-            packageName = AccessibilitySurfaceDetector.PACKAGE_INSTAGRAM,
-            surface = DetectedSurface.INSTAGRAM_REELS,
-            blockEnabled = true,
-            reason = "ig_clips_view_or_class",
-        )
-        assertEquals(
-            AttemptDecision.BlockCardRequest(
-                attemptNumber = 1,
-                maxAttempts = 3,
-                packageName = AccessibilitySurfaceDetector.PACKAGE_INSTAGRAM,
-                platform = AppPlatform.INSTAGRAM,
+        for (attempt in 1..4) {
+            now = 1_000L * attempt
+            val decision = counter.onSurfaceDetected(
+                packageName = pkg,
                 surface = DetectedSurface.INSTAGRAM_REELS,
+                blockEnabled = true,
                 reason = "ig_clips_view_or_class",
-            ),
-            first,
-        )
-        // Survives the block card
-        assertEquals(1, counter.currentAttemptCount(AccessibilitySurfaceDetector.PACKAGE_INSTAGRAM))
+            )
+            assertEquals(
+                AttemptDecision.BlockCardRequest(
+                    attemptNumber = attempt,
+                    maxAttempts = 5,
+                    packageName = pkg,
+                    platform = AppPlatform.INSTAGRAM,
+                    surface = DetectedSurface.INSTAGRAM_REELS,
+                    reason = "ig_clips_view_or_class",
+                ),
+                decision,
+            )
+            // Survives the block card
+            assertEquals(attempt, counter.currentAttemptCount(pkg))
+        }
 
-        now = 2_000L
-        val second = counter.onSurfaceDetected(
-            packageName = AccessibilitySurfaceDetector.PACKAGE_INSTAGRAM,
-            surface = DetectedSurface.INSTAGRAM_REELS,
-            blockEnabled = true,
-            reason = "ig_clips_view_or_class",
-        )
-        assertEquals(2, (second as AttemptDecision.BlockCardRequest).attemptNumber)
-        assertEquals(2, counter.currentAttemptCount(AccessibilitySurfaceDetector.PACKAGE_INSTAGRAM))
-
-        now = 3_000L
-        val third = counter.onSurfaceDetected(
-            packageName = AccessibilitySurfaceDetector.PACKAGE_INSTAGRAM,
+        now = 5_000L
+        val fifth = counter.onSurfaceDetected(
+            packageName = pkg,
             surface = DetectedSurface.INSTAGRAM_REELS,
             blockEnabled = true,
             reason = "ig_clips_view_or_class",
         )
         assertEquals(
             AttemptDecision.HardLockRequest(
-                packageName = AccessibilitySurfaceDetector.PACKAGE_INSTAGRAM,
+                packageName = pkg,
                 platform = AppPlatform.INSTAGRAM,
                 surface = DetectedSurface.INSTAGRAM_REELS,
-                attemptNumber = 3,
+                attemptNumber = 5,
                 lockDurationSeconds = 10,
                 sourceLabel = "Reels & Shorts",
                 reason = "ig_clips_view_or_class",
             ),
-            third,
+            fifth,
         )
-        assertEquals(0, counter.currentAttemptCount(AccessibilitySurfaceDetector.PACKAGE_INSTAGRAM))
+        assertEquals(0, counter.currentAttemptCount(pkg))
         assertNull(counter.activeAttemptedPackage())
 
-        assertEquals(listOf(1, 2, 3), dao.inserted.map { it.attemptNumber })
-        assertEquals(listOf(1_000L, 2_000L, 3_000L), dao.inserted.map { it.occurredAt })
+        assertEquals(listOf(1, 2, 3, 4, 5), dao.inserted.map { it.attemptNumber })
+        assertEquals(listOf(1_000L, 2_000L, 3_000L, 4_000L, 5_000L), dao.inserted.map { it.occurredAt })
         assertTrue(dao.inserted.all {
-            it.packageName == AccessibilitySurfaceDetector.PACKAGE_INSTAGRAM &&
-                it.shortFormSubType == "instagram_reels"
+            it.packageName == pkg && it.shortFormSubType == "instagram_reels"
         })
     }
 

@@ -96,8 +96,8 @@ class ThemeAndIconsTest {
     @Test
     fun allFeatureAndWaveSoundIconsExistInBundledRegistry() {
         val keys = FocusHarborIcons.allKeys()
-        // 172 prototype unique glyphs + vertical-video (D-115) + arrow-down-to-line (D-113) = 174 total keys.
-        assertEquals(174, keys.size)
+        // 172 prototype unique glyphs + vertical-video (D-115) + arrow-down-to-line (D-113) + 2 later additions = 176 total keys.
+        assertEquals(176, keys.size)
         assertEquals("vertical-video", FocusHarborIcons.REELS_SHORTS)
         assertEquals("arrow-down-to-line", FocusHarborIcons.WAVE_QURAN_DOWNLOAD)
         assertEquals("mdi-sprout", FocusHarborIcons.CALM_SPACE)
