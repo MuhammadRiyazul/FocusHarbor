@@ -991,6 +991,11 @@ class FocusAccessibilityService : AccessibilityService() {
         ) {
             is AccessibilityInspectionOutcome.Detected -> {
                 val detected = outcome.result
+                if (detected.surface == DetectedSurface.TIKTOK_FULL) {
+                    // TikTok never opens while protection is on. This skips the attempt cards entirely.
+                    redirectTikTokToHome(targetPackage)
+                    return
+                }
                 val logKey = "${targetPackage}:${detected.surface.shortFormSubType}:${detected.blockEnabled}"
                 if (logKey != lastLoggedKey) {
                     lastLoggedKey = logKey
@@ -1058,6 +1063,18 @@ class FocusAccessibilityService : AccessibilityService() {
                 lastLoggedKey = null
             }
         }
+    }
+
+    private var lastTikTokRedirectMs: Long = 0L
+
+    /** TikTok is fully blocked: the user is sent home right away with a short message. */
+    private fun redirectTikTokToHome(packageName: String) {
+        val nowMs = SystemClock.uptimeMillis()
+        if (nowMs - lastTikTokRedirectMs < FACEBOOK_REEL_REDIRECT_COOLDOWN_MS) return
+        lastTikTokRedirectMs = nowMs
+        Log.i(APP_BLOCK_TAG, "tiktok_full_home pkg=$packageName")
+        Toast.makeText(this, R.string.enforce_tiktok_paused_body, Toast.LENGTH_SHORT).show()
+        performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
     private var lastFacebookReelRedirectMs: Long = 0L
