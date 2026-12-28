@@ -1,10 +1,14 @@
 package com.focusharbor.service.media
 
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import androidx.core.content.ContextCompat
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -380,6 +384,40 @@ class WavePlaybackController(context: Context) {
             myAudioVolume = current.myAudioVolume,
         )
         if (hadMedia) startServiceSafely(serviceIntent(WaveMediaSessionService.ACTION_CLEAR))
+        releaseNotificationController()
+    }
+
+    /**
+     * Media3 posts the playback notification only while a MediaController is connected to the session.
+     * Wave starts playback with startService, so this app connects one itself and keeps it while Wave plays.
+     * Released again by [clear].
+     */
+    private var notificationController: MediaController? = null
+    private var connectingNotificationController = false
+
+    private fun ensureNotificationController() {
+        if (notificationController != null || connectingNotificationController) return
+        connectingNotificationController = true
+        try {
+            val token = SessionToken(appContext, ComponentName(appContext, WaveMediaSessionService::class.java))
+            val future = MediaController.Builder(appContext, token).buildAsync()
+            future.addListener({
+                connectingNotificationController = false
+                try {
+                    notificationController = future.get()
+                } catch (error: Exception) {
+                    Log.w(TAG, "Could not connect the Wave notification controller", error)
+                }
+            }, ContextCompat.getMainExecutor(appContext))
+        } catch (error: Exception) {
+            connectingNotificationController = false
+            Log.w(TAG, "Could not create the Wave notification controller", error)
+        }
+    }
+
+    private fun releaseNotificationController() {
+        notificationController?.release()
+        notificationController = null
     }
 
     internal fun reportMainPlayerState(playing: Boolean, playerKind: WavePlaybackKind) {
@@ -505,6 +543,7 @@ class WavePlaybackController(context: Context) {
      * ForegroundServiceDidNotStartInTimeException on some device/player transitions.
      */
     private fun startAmbientMedia(state: WavePlaybackState) {
+        ensureNotificationController()
         val intent = serviceIntent(WaveMediaSessionService.ACTION_PLAY_AMBIENT).apply {
             putPlaybackPayload(state)
         }
@@ -517,6 +556,7 @@ class WavePlaybackController(context: Context) {
     }
 
     private fun startMedia(state: WavePlaybackState, repeat: Boolean) {
+        ensureNotificationController()
         val intent = serviceIntent(WaveMediaSessionService.ACTION_PLAY_MEDIA).apply {
             putPlaybackPayload(state)
             putExtra(WaveMediaSessionService.EXTRA_REPEAT, repeat)
