@@ -1437,6 +1437,7 @@ fun ReflectPauseRouteScreen(
     onSave: (ReflectPauseState) -> Unit,
     onOpenQuickFix: () -> Unit,
     usedMinutesFor: (String) -> Int = { 0 },
+    language: String = "en",
     modifier: Modifier = Modifier,
 ) {
     var on by remember(state.on) { mutableStateOf(state.on) }
@@ -1564,7 +1565,7 @@ fun ReflectPauseRouteScreen(
         }
 
         HonestySection(stringResource(R.string.focus_tools_reflect_messages_label)) {
-            ReflectPauseMessagesRow(messages = messages, onOpen = { showMessages = true })
+            ReflectPauseMessagesRow(messages = messages, language = language, onOpen = { showMessages = true })
             Text(
                 stringResource(R.string.focus_tools_reflect_messages_intro),
                 style = FocusHarborTheme.typography.xs,
@@ -1612,6 +1613,7 @@ fun ReflectPauseRouteScreen(
     if (showMessages) {
         ReflectPauseMessagesDialog(
             messages = messages,
+            language = language,
             onChange = { messages = it },
             onDismiss = { showMessages = false },
         )
@@ -1849,7 +1851,7 @@ private fun ReflectPauseStyleCard(
 }
 
 @Composable
-private fun ReflectPauseMessagesRow(messages: List<ReflectPauseMessage>, onOpen: () -> Unit) {
+private fun ReflectPauseMessagesRow(messages: List<ReflectPauseMessage>, language: String, onOpen: () -> Unit) {
     val colors = FocusHarborTheme.colors
     val typography = FocusHarborTheme.typography
     val onMessages = messages.filter { it.on }
@@ -1871,7 +1873,7 @@ private fun ReflectPauseMessagesRow(messages: List<ReflectPauseMessage>, onOpen:
                 color = colors.primaryText,
             )
             Text(
-                onMessages.firstOrNull()?.text.orEmpty(),
+                PrototypeDefaults.localizeReflectPauseMessage(onMessages.firstOrNull()?.text.orEmpty(), language),
                 style = typography.xs,
                 color = colors.secondaryText,
                 maxLines = 1,
@@ -1889,6 +1891,7 @@ private fun ReflectPauseMessagesRow(messages: List<ReflectPauseMessage>, onOpen:
 @Composable
 private fun ReflectPauseMessagesDialog(
     messages: List<ReflectPauseMessage>,
+    language: String,
     onChange: (List<ReflectPauseMessage>) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1951,10 +1954,7 @@ private fun ReflectPauseMessagesDialog(
                             )
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    PrototypeDefaults.localizeReflectPauseMessage(
-                                        message.text,
-                                        if (LocalConfiguration.current.locales[0].language == "bn") "bn" else "en",
-                                    ),
+                                    PrototypeDefaults.localizeReflectPauseMessage(message.text, language),
                                     style = typography.sm,
                                     color = if (message.on) colors.primaryText else colors.secondaryText,
                                 )

@@ -875,6 +875,7 @@ fun FocusHarborApp(
                             navController.navigate(FocusHarborRoutes.ROUTE_HEALTH) { launchSingleTop = true }
                         },
                         usedMinutesFor = { pkg -> focusHarborApplication?.dailyUsageMeter?.usedMinutesToday(pkg) ?: 0 },
+                        language = preferences.language,
                     )
                 }
                 composable(FocusHarborRoutes.ROUTE_MINDFUL_SCROLL) {
