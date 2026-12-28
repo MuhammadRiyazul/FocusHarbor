@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusHarbor ফিচার গাইড</title>
+<style>
+  :root {
+    --bg: #f5f3ec; --card: #ffffff; --ink: #22302a; --muted: #6b7a72;
+    --sage: #8fae98; --forest: #2f5a43; --line: #e2ddcf;
+    --warn: #fbf7e9; --warnline: #d9b64a; --red: #b54743; --soft: #eef4ef;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans Bengali", "Hind Siliguri", "Nirmala UI", "Segoe UI", system-ui, sans-serif;
+    line-height: 1.6; font-size: 15px;
+  }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 20px 14px 60px; }
+  h1 { font-size: 24px; margin: 6px 0 4px; color: var(--forest); }
+  .lead { color: var(--muted); margin: 0 0 12px; }
+  .topbar {
+    position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: 6px 0; border-bottom: 1px solid var(--line);
+  }
+  input[type=search] {
+    width: 100%; font: inherit; font-size: 14px; padding: 8px 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink);
+  }
+  .chips {
+    display: flex; flex-wrap: nowrap; gap: 6px; margin-top: 6px;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    font: inherit; font-size: 12.5px; padding: 4px 11px; border-radius: 99px; flex-shrink: 0;
+    white-space: nowrap; border: 1px solid var(--forest); background: transparent; color: var(--forest); cursor: pointer;
+  }
+  .chip.on { background: var(--forest); color: #fff; }
+  h2.group { font-size: 16px; color: var(--forest); margin: 24px 4px 6px; }
+  .topic {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; margin: 8px 0; overflow: hidden;
+  }
+  .topic.hidden { display: none; }
+  .topic-head {
+    width: 100%; display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; background: transparent; color: var(--ink);
+    border: 0; text-align: left; cursor: pointer; font: inherit;
+  }
+  .num {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    background: var(--sage); color: #fff; font-weight: 700; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .topic.open .num { background: var(--forest); }
+  .tt { font-weight: 700; flex: 1; }
+  .tt small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .chev { color: var(--muted); transition: transform .2s; }
+  .topic.open .chev { transform: rotate(180deg); }
+  .topic-body { display: none; padding: 0 16px 14px; }
+  .topic.open .topic-body { display: block; }
+  .topic-body h4 { margin: 12px 0 4px; font-size: 14px; color: var(--forest); }
+  .topic-body ul, .topic-body ol { margin: 4px 0; padding-left: 20px; }
+  .topic-body li { margin: 2px 0; }
+  .where {
+    display: inline-block; background: var(--soft); color: var(--forest);
+    padding: 3px 10px; border-radius: 8px; font-size: 13px; margin-top: 8px;
+  }
+  .tip {
+    background: var(--warn); border-left: 4px solid var(--warnline);
+    padding: 8px 12px; border-radius: 8px; font-size: 14px; margin-top: 10px;
+  }
+  .soon {
+    background: #f1ece6; border-left: 4px solid #a48a6e;
+    padding: 8px 12px; border-radius: 8px; font-size: 14px; margin-top: 10px;
+  }
+  .widget { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 12px; background: #fcfbf7; }
+  .widget .wt { font-weight: 700; color: var(--forest); margin-bottom: 6px; font-size: 14px; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .btn {
+    font: inherit; font-size: 13.5px; border: 1px solid var(--forest); background: #fff;
+    color: var(--forest); border-radius: 99px; padding: 7px 14px; cursor: pointer;
+  }
+  .btn.solid { background: var(--forest); color: #fff; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .out { font-size: 14px; min-height: 22px; }
+  .strikes { display: flex; gap: 6px; margin-top: 8px; }
+  .strike { flex: 1; height: 10px; border-radius: 99px; background: var(--line); }
+  .strike.on { background: var(--red); }
+  .checklist label { display: flex; gap: 8px; align-items: center; padding: 6px 0; cursor: pointer; }
+  .checklist input { width: 18px; height: 18px; accent-color: var(--forest); }
+  .empty { display: none; text-align: center; color: var(--muted); padding: 24px 0; }
+  @media (max-width: 480px) { h1 { font-size: 21px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>FocusHarbor ফিচার গাইড</h1>
+  <p class="lead">প্রতিটি ফিচার কোথায়, কীভাবে কাজ করে।</p>
+
+  <div class="topbar">
+    <input type="search" id="search" placeholder="খুঁজুন: Reels, PIN, Study, Wave…">
+    <div class="chips" id="chips">
+      <button class="chip on" data-cat="all">সব</button>
+      <button class="chip" data-cat="start">শুরু ও Home</button>
+      <button class="chip" data-cat="focus">Focus Hub</button>
+      <button class="chip" data-cat="block">ব্লকিং</button>
+      <button class="chip" data-cat="study">Study</button>
+      <button class="chip" data-cat="wave">Wave</button>
+      <button class="chip" data-cat="util">Clock ও Reports</button>
+      <button class="chip" data-cat="settings">Settings</button>
+    </div>
+  </div>
+
+  <!-- ============ শুরু ও Home ============ -->
+  <h2 class="group" data-group="start">শুরু ও Home</h2>
+
+  <section class="topic" data-cat="start" data-keys="setup সেটআপ dns accessibility permission ব্যাটারি verification">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">1</span>
+      <span class="tt">প্রথম সেটআপ<small>৭টি ধাপ</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ol>
+        <li>টিউটোরিয়াল</li>
+        <li>Private DNS (AdGuard Family DNS)</li>
+        <li>Display over other apps</li>
+        <li>Accessibility</li>
+        <li>ব্যাটারি ও Autostart (ফোনের ব্র্যান্ড অনুযায়ী)</li>
+        <li>Verification</li>
+        <li>Enable Main Protection</li>
+      </ol>
+      <div class="tip">DNS বা অনুমতি বদলে গেলে Protection নিজে বন্ধ হয়।</div>
+      <div class="tip">Home → Tutorial কার্ড শুধু পড়ার জন্য। সেটআপের অগ্রগতি বদলায় না।</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="start" data-keys="home হোম protection card study goal screen time quick access customize greeting">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">2</span>
+      <span class="tt">Home স্ক্রিন<small>Protection, Study Goal, আজকের সময়, Quick Access</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li><b>Protection card:</b> সুইচে Protection চালু/বন্ধ। বন্ধ করতে Pause ও Emergency Allowance লাগে।</li>
+        <li><b>Study Goal card:</b> আজকের লক্ষ্যের অগ্রগতি। ট্যাপ করলে Study।</li>
+        <li><b>দুটি বক্স:</b> আজকের Screen time ও Time Saved।</li>
+      </ul>
+      <h4>Quick Access (এই ক্রমে)</h4>
+      <p>Focus Profile · Reels & Shorts · Clock · App Blocker · Calm Space · Tutorial</p>
+      <p>ক্রম বদলাতে <b>Customize</b>। ছয়টি কার্ড সবসময় থাকে।</p>
+      <div class="tip">নাম না লেখা পর্যন্ত শুভেচ্ছায় "অতিথি" দেখায়। নাম দিতে Customize Home।</div>
+      <div class="where">Home</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="start" data-keys="protection health quick fix diagnostic repair healthy error permission status">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">3</span>
+      <span class="tt">Protection Health ও Quick Fix<small>কোথায় সমস্যা, কীভাবে ঠিক করবেন</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li><b>Healthy</b> : সব ঠিক।</li>
+        <li><b>Needs Attention</b> : কিছু দেখা দরকার।</li>
+        <li><b>Error</b> : কোনো ফিচার কাজ করছে না।</li>
+      </ul>
+      <ol>
+        <li>Quick Fix খুলুন।</li>
+        <li>সমস্যার আইটেমে <b>Repair</b> চাপুন।</li>
+        <li>না হলে ফিচার বন্ধ করে আবার চালু করুন।</li>
+        <li>তাতেও না হলে ফোন restart।</li>
+      </ol>
+      <div class="where">Focus Hub → Quick Fix</div>
+    </div>
+  </section>
+
+  <!-- ============ Focus Hub ============ -->
+  <h2 class="group" data-group="focus">Focus Hub</h2>
+
+  <section class="topic" data-cat="focus" data-keys="focus hub tools customize কাস্টমাইজ sliders group">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">4</span>
+      <span class="tt">Focus Hub<small>সব ফোকাস টুল এক জায়গায়</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <p><b>Focus tools:</b> Focus Profile · Strict Focus · Calm Space · Lock My Phone</p>
+      <p><b>More focus tools:</b> Study Mode · Clock · Keep Me Out · Honesty Reminder · Safety Mode · Mindful Scroll · App Blocker · Quick Fix</p>
+      <p>স্লাইডার আইকনে সাজানো ও দল বদলানো যায়।</p>
+      <div class="where">নিচের বারে Focus</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="focus" data-keys="focus profile schedule temporary regular profile সময়সূচি active days student night detox productivity">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">5</span>
+      <span class="tt">Focus Profile<small>নির্দিষ্ট সময়ের ব্লকিং (আগে নাম ছিল Schedule Blocker)</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ol>
+        <li><b>+ Add</b> চাপুন।</li>
+        <li>Temporary (একটি তারিখ) বা Regular (নির্দিষ্ট দিন) বাছুন।</li>
+        <li>শুরু ও শেষের সময়, দিন, অ্যাপ দিন।</li>
+      </ol>
+      <p>Built-in: Student Focus, Productivity, Night Detox। এগুলো মোছা যায় না।</p>
+      <div class="where">Home → Focus Profile</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="focus" data-keys="strict focus strict study session break bypass biometric pin একবার বাধ্যতামূলক">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">6</span>
+      <span class="tt">Strict Focus<small>সময় শেষ না হওয়া পর্যন্ত থামানো যায় না</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li>Study সেশনের Stop বন্ধ থাকে। Emergency Allowance কাজ করে না।</li>
+        <li>বিরতিতে Strict Focus সরে যায়।</li>
+        <li>ফোন restart করলে সেশন বাতিল।</li>
+        <li><b>Strict Focus mode:</b> ৫ মিনিট থেকে ৪ ঘণ্টা (ডিফল্ট ৩০ মিনিট)। Study-তে লগ হয় না।</li>
+      </ul>
+      <div class="tip">দিনে একবার বায়োমেট্রিক বা Self-Lock PIN দিয়ে ভাঙা যায়।</div>
+      <div class="where">Focus Hub → Strict Focus</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="focus" data-keys="keep me out lockout apps app lock door কিছু অ্যাপ বন্ধ">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">7</span>
+      <span class="tt">Keep Me Out<small>বাছাই করা অ্যাপ নির্দিষ্ট সময় বন্ধ</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ol>
+        <li>অ্যাপ বাছুন।</li>
+        <li><b>Lock me out</b> : ১৫ মিনিট থেকে ২৪ ঘণ্টা (ডিফল্ট ১ ঘণ্টা)।</li>
+      </ol>
+      <p>মুক্ত করতে Self-Lock PIN লাগে, এবং মিনিট Emergency Allowance থেকে কাটে।</p>
+      <div class="tip">ফোন, কন্টাক্টস, মেসেজ, ক্যামেরা কখনও বন্ধ হয় না।</div>
+      <div class="where">Focus Hub → Keep Me Out</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="focus" data-keys="safety mode safety list window 6 am until নিরাপত্তা">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">8</span>
+      <span class="tt">Safety Mode<small>একটি সময়ের জন্য কঠোর সুরক্ষা</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li>Safety List-এর অ্যাপ সম্পূর্ণ ব্লক (ডিফল্ট: Instagram, Facebook, YouTube, TikTok, X ইত্যাদি)।</li>
+        <li>সময়: ৩০ মিনিট থেকে ৮ ঘণ্টা, অথবা সকাল ৬টা পর্যন্ত (ডিফল্ট)।</li>
+        <li>আগে বন্ধ করতে Self-Lock PIN লাগে। Emergency Allowance কাজ করে না।</li>
+      </ul>
+      <div class="where">Focus Hub → Safety Mode</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="focus" data-keys="honesty reminder pause question কীসের জন্য খুলছেন ৩ সেকেন্ড আগে breath">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">9</span>
+      <span class="tt">Honesty Reminder<small>অ্যাপ খোলার আগে একটি প্রশ্ন</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ol>
+        <li>অ্যাপ খুললে একটি পূর্ণ স্ক্রিনে বিরতি।</li>
+        <li>প্রশ্ন: <b>"কীসের জন্য খুলছেন?"</b></li>
+        <li><b>Continue</b> (খুলবে) বা <b>Go back</b> (Home)।</li>
+      </ol>
+      <p>বিরতি: ৩ থেকে ৩০ সেকেন্ড (ডিফল্ট ৫)। একই অ্যাপ বারবার খুললে বাড়ে। কিছু বন্ধ বা সংরক্ষণ হয় না।</p>
+      <div class="where">Focus Hub → Honesty Reminder</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="focus" data-keys="mindful scroll scroll count trigger overlay still looking social অনন্ত স্ক্রল">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">10</span>
+      <span class="tt">Mindful Scroll<small>অবিরাম স্ক্রলে থামানো</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li>স্ক্রল: ৩-১০ বার (ডিফল্ট ৩)।</li>
+        <li>একটানা: ১০-৩০ সেকেন্ড (ডিফল্ট ১৫)।</li>
+        <li>দুটোই পূরণ হলে ১-২ সেকেন্ড থামার স্ক্রিন: <i>"Still looking for something, or just scrolling?"</i></li>
+      </ul>
+      <div class="soon">এটি শুধু একটি থামানো। স্ক্রলের গতি কমে না।</div>
+      <div class="where">Focus Hub → Mindful Scroll</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="focus" data-keys="lock my phone phone lock lockscreen তিন অ্যাপ 3 apps system apps dialer">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">11</span>
+      <span class="tt">Lock My Phone<small>নির্দিষ্ট সময় পুরো ফোন লক</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li>খোলা থাকে: Phone, Contacts, Messages, Camera, আর বেছে নেওয়া ৩টি অ্যাপ, এবং Focus Harbor।</li>
+        <li>সময়: ১৫ মিনিট থেকে ২৪ ঘণ্টা (ডিফল্ট ১ ঘণ্টা)। Slide to start।</li>
+        <li>আগে বন্ধ করতে Self-Lock PIN লাগে।</li>
+      </ul>
+      <div class="where">Focus Hub → Lock My Phone</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="focus" data-keys="calm space panic mode breathing mindful pause grounding brain dump worry time thought label craving breath শ্বাস">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">12</span>
+      <span class="tt">Calm Space<small>আবেগ বা লোভের সময় সাহায্য</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li><b>Breathing:</b> ৪ সেকেন্ড ভেতরে, ৪ বাইরে।</li>
+        <li><b>Mindful Pause:</b> ১, ৩ বা ৫ মিনিট।</li>
+        <li><b>Grounding:</b> ৫-৪-৩-২-১ পদ্ধতি।</li>
+        <li><b>Brain Dump ও Worry Time:</b> শুধু এই ফোনে সংরক্ষিত।</li>
+        <li><b>Thought Labeling:</b> ভাবনাকে নাম দেওয়া।</li>
+      </ul>
+      <p><b>Panic Mode:</b> "Calm me down" চাপলে বর্তমান অ্যাপ বন্ধ হয় এবং ৬০ সেকেন্ডের শান্ত স্ক্রিন আসে।</p>
+      <div class="tip">এটি চিকিৎসা নয়। কোনো কল বা বার্তা যায় না, কোনো ব্যবহার গোনা হয় না।</div>
+      <div class="where">Home → Calm Space</div>
+    </div>
+  </section>
+
+  <!-- ============ ব্লকিং ============ -->
+  <h2 class="group" data-group="block">ব্লকিং</h2>
+
+  <section class="topic" data-cat="block" data-keys="reels shorts blocker instagram youtube facebook lite tiktok stories comments reel short video 3 minute তিন মিনিট">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">13</span>
+      <span class="tt">Reels & Shorts<small>Instagram, Facebook, Facebook Lite, YouTube, TikTok</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li><b>Facebook / Lite:</b> ৩ মিনিটের কম ভিডিও সবসময় ব্লক। পুরো ভিডিও ঐচ্ছিক।</li>
+        <li><b>Instagram:</b> Reels ও Stories।</li>
+        <li><b>YouTube:</b> Shorts। ঐচ্ছিক: Comments off।</li>
+        <li><b>TikTok:</b> পুরো অ্যাপ।</li>
+      </ul>
+      <h4>৩ বার চেষ্টার নিয়ম</h4>
+      <ul>
+        <li>১ম ও ২য়: ব্লক কার্ড। Got it চাপলে Home।</li>
+        <li>৩য়: অ্যাপ থেকে বের করে ১০ সেকেন্ডের লক।</li>
+        <li>গণনা অ্যাপ ধরে হয়।</li>
+      </ul>
+      <div class="widget">
+        <div class="wt">চেষ্টা করে দেখুন</div>
+        <div class="btnrow">
+          <button class="btn solid" id="strikeBtn">Reels খোলার চেষ্টা</button>
+          <button class="btn" id="strikeReset">আবার শুরু</button>
+        </div>
+        <div class="strikes"><div class="strike" id="s1"></div><div class="strike" id="s2"></div><div class="strike" id="s3"></div></div>
+        <div class="out" id="strikeOut">এখনও কোনো চেষ্টা নেই।</div>
+      </div>
+      <div class="tip">Temporary Bypass: PIN দিয়ে, এবং মিনিট Emergency Allowance থেকে কাটে।</div>
+      <div class="where">Home → Reels & Shorts</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="block" data-keys="app blocker block entirely daily limit time limit whitelist website redirect hadithbd ওয়েবসাইট whitelist সময়সীমা">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">14</span>
+      <span class="tt">App Blocker ও ওয়েবসাইট<small>অ্যাপ বন্ধ বা দৈনিক সময়সীমা</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li><b>Block entirely</b> : পুরো বন্ধ।</li>
+        <li><b>Daily time limit</b> : দৈনিক মিনিট, প্রতিদিন রিসেট।</li>
+        <li><b>Whitelist</b> : কখনও সীমিত নয়।</li>
+      </ul>
+      <p>সীমার আগে সতর্কতা আসে। শেষ হলে ব্লক, এবং PIN দিয়ে Temporary Unlock নেওয়া যায়।</p>
+      <p>ক্ষতিকর ওয়েবসাইট DNS দিয়ে বন্ধ হয়, এবং নিরাপদ সাইটে পাঠানো হয় (ডিফল্ট hadithbd.com)।</p>
+      <div class="tip">ফোন, কন্টাক্টস, মেসেজ, ক্যামেরা এখানে কখনও ব্লক হয় না।</div>
+      <div class="where">Home → App Blocker</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="block" data-keys="pause emergency allowance allowance 30 minutes pool grant self-lock pin remaining বাকি সময়">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">15</span>
+      <span class="tt">Pause ও Emergency Allowance<small>দিনে কতটা সময় বিরতি</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li>একটি মূল পুল: দিনে <b>৩০ মিনিট</b> (১-১৮০ মিনিট পর্যন্ত বাড়ানো যায়)।</li>
+        <li>App Blocker, Focus Profile, Reels বাইপাস ও Study-র আগে বের হওয়া, সবই এখান থেকে কাটে।</li>
+        <li>এর বাইরে দিনে <b>২টি</b> ১০ মিনিটের জরুরি সুযোগ, যা মূল পুল কমায় না।</li>
+      </ul>
+      <div class="where">Settings → Protection</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="block" data-keys="adult content nsfw protection scan blur exit immediately শীঘ্রই আসছে coming soon">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">16</span>
+      <span class="tt">Adult Content Protection<small>শীঘ্রই আসছে</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <div class="soon"><b>এখনও চালু হয়নি।</b> পরিকল্পনা: ওয়েব ও নির্বাচিত অ্যাপে স্ক্রিনের কনটেন্ট যাচাই, এবং Blur বা Exit immediately।</div>
+      <div class="where">Settings → Protection</div>
+    </div>
+  </section>
+
+  <!-- ============ Study ============ -->
+  <h2 class="group" data-group="study">Study</h2>
+
+  <section class="topic" data-cat="study" data-keys="study mode subjects timer pomodoro session break goal to-do allowed apps timeline insights keep manual study day 4 am goals">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">17</span>
+      <span class="tt">Study Mode<small>বিষয়, টাইমার, লক্ষ্য, To-Do</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li><b>Subjects:</b> বিষয় তৈরি করা।</li>
+        <li><b>Study Timer:</b> Pomodoro। প্রতি ৪টি ফোকাসের পর লম্বা বিরতি।</li>
+        <li><b>Goals, To-Do, Insights, Timeline:</b> লক্ষ্য, কাজ, বিষয়ভিত্তিক সময়, ইতিহাস।</li>
+        <li><b>Allowed Apps:</b> সেশনে কোন অ্যাপ খোলা থাকবে।</li>
+      </ul>
+      <div class="tip">Study day সকাল ৪টা থেকে পরের দিন সকাল ৪টা।</div>
+      <div class="tip">হাতে লেখা সময় (Manual) যোগ করা যায়। শুধু যেদিন যোগ হয়েছে সেদিনই বদলানো যায়।</div>
+      <div class="where">নিচের বারে Study</div>
+    </div>
+  </section>
+
+  <!-- ============ Wave ============ -->
+  <h2 class="group" data-group="wave">Wave</h2>
+
+  <section class="topic" data-cat="wave" data-keys="wave sound rain nature preset mixer shuffle quran my audio mini player library license ambient">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">18</span>
+      <span class="tt">Wave<small>৬০টির বেশি শব্দ ও ১২টি preset</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li><b>শব্দ ও মিশ্রণ:</b> একসাথে কয়েকটি শব্দ মেশানো যায়।</li>
+        <li><b>Presets:</b> Shuffle চালু করলে মিশ্রণ বদলায়।</li>
+        <li><b>Quran:</b> যেখানে থেমেছিলেন, সেখান থেকে শুরু।</li>
+        <li><b>My Audio:</b> নিজের অডিও চালানো।</li>
+        <li><b>Mini-player:</b> অন্য স্ক্রিনেও থামানো যায়।</li>
+      </ul>
+      <div class="where">নিচের বারে Wave</div>
+    </div>
+  </section>
+
+  <!-- ============ Clock ও Reports ============ -->
+  <h2 class="group" data-group="util">Clock ও Reports</h2>
+
+  <section class="topic" data-cat="util" data-keys="clock timer stopwatch digital analog full screen immersive ঘড়ি টাইমার স্টপওয়াচ">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">19</span>
+      <span class="tt">Clock, Timer, Stopwatch<small>পূর্ণ স্ক্রিন</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li>স্ক্রিনে ট্যাপ করলে বোতাম আসে, ২ সেকেন্ড পর লুকায়।</li>
+        <li>Clock: লম্বা চাপে Digital/Analog বদলায়।</li>
+        <li>Timer: একবারে একটি। শেষে শব্দ বাজে।</li>
+      </ul>
+      <div class="where">Home → Clock</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="util" data-keys="reports insights daily weekly monthly screen time blocked attempts focus time productivity chart">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">20</span>
+      <span class="tt">Reports<small>দৈনিক, সাপ্তাহিক, মাসিক</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <p>স্ক্রিন সময়, অ্যাপ ব্যবহার, ব্লক হওয়া চেষ্টা, ফোকাস ও পড়ার সময়।</p>
+      <div class="where">Home → Productivity Overview</div>
+    </div>
+  </section>
+
+  <!-- ============ Settings ============ -->
+  <h2 class="group" data-group="settings">Settings</h2>
+
+  <section class="topic" data-cat="settings" data-keys="settings protection overview appearance language theme splash notification dashboard customize home background session permissions privacy">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">21</span>
+      <span class="tt">Settings<small>সব অপশন</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li><b>Protection:</b> Protection Overview, Protection Settings, Adult Content (শীঘ্রই আসছে)</li>
+        <li><b>Study:</b> Study Settings</li>
+        <li><b>App Experience:</b> Appearance, Language, Splash, Notification, Dashboard, Home ও Session background</li>
+        <li><b>Account & Security:</b> Permissions, Commitment & Security</li>
+        <li><b>Data & Privacy:</b> Data & Storage, Privacy Policy</li>
+      </ul>
+      <div class="where">নিচের বারে Settings</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="settings" data-keys="notification silence app focus session sound vibration বিজ্ঞপ্তি">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">22</span>
+      <span class="tt">Notification Settings<small>কোন অ্যাপের বার্তা থামবে</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li>অ্যাপ বেছে তার banner বন্ধ।</li>
+        <li>Focus সেশনের সময় whitelist-এর বাইরের বার্তা চুপ।</li>
+        <li>Focus Harbor-এর নিজের বার্তা কখনও চুপ হয় না।</li>
+      </ul>
+      <div class="where">Settings → Notification Settings</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="settings" data-keys="pin security lockout recovery fingerprint biometric self-lock 5 digit set new pin uninstall device admin commitment">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">23</span>
+      <span class="tt">Self-Lock PIN ও Commitment<small>নিজেকে আটকানো</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li>PIN: ৫ সংখ্যার। আঙুলের ছাপ দিয়েও খোলা যায়।</li>
+        <li>ভুল বেশি হলে সাময়িক লক, তারপর Recovery।</li>
+        <li><b>Commitment Mode:</b> অভ্যাস ভাঙার সময় বন্ধ করা কঠিন।</li>
+        <li><b>Uninstall Protection:</b> সহজে মুছতে বাধা দেয়।</li>
+      </ul>
+      <div class="where">Settings → Commitment & Security</div>
+    </div>
+  </section>
+
+  <section class="topic" data-cat="settings" data-keys="search সার্চ খোঁজ tutorial guide help টিউটোরিয়াল গাইড bangla english">
+    <button class="topic-head" aria-expanded="false">
+      <span class="num">24</span>
+      <span class="tt">Search ও Tutorial<small>পুরো অ্যাপে খোঁজা</small></span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="topic-body">
+      <ul>
+        <li>বাংলা বা ইংরেজিতে খোঁজা যায়, এবং সরাসরি সেই স্ক্রিনে যাওয়া যায়।</li>
+        <li>Tutorial কার্ড থেকে অ্যাপের ভেতরের গাইড খোলে।</li>
+      </ul>
+    </div>
+  </section>
+
+  <h2 class="group">শুরুর আগে চেকলিস্ট</h2>
+  <div class="topic open" style="display:block">
+    <div class="topic-body checklist" style="display:block;padding:14px 16px">
+      <label><input type="checkbox"> ইন্টারনেট আছে</label>
+      <label><input type="checkbox"> VPN বা অন্য DNS চালু নেই</label>
+      <label><input type="checkbox"> ফোনের ব্র্যান্ড ও মডেল জানা আছে</label>
+      <label><input type="checkbox"> Self-Lock PIN ঠিক করা আছে</label>
+    </div>
+  </div>
+
+  <div class="empty" id="emptyMsg">কিছু পাওয়া যায়নি।</div>
+</div>
+
+<script>
+(function () {
+  var topics = Array.prototype.slice.call(document.querySelectorAll('section.topic'));
+  topics.forEach(function (t) {
+    t.querySelector('.topic-head').addEventListener('click', function () {
+      var wasOpen = t.classList.contains('open');
+      topics.forEach(function (x) { x.classList.remove('open'); x.querySelector('.topic-head').setAttribute('aria-expanded', 'false'); });
+      if (!wasOpen) { t.classList.add('open'); t.querySelector('.topic-head').setAttribute('aria-expanded', 'true'); }
+    });
+  });
+
+  var search = document.getElementById('search');
+  var activeCat = 'all';
+  function applyFilter() {
+    var q = search.value.trim().toLowerCase();
+    var visible = 0;
+    topics.forEach(function (t) {
+      var text = (t.textContent + ' ' + (t.dataset.keys || '')).toLowerCase();
+      var show = (activeCat === 'all' || t.dataset.cat === activeCat) && (!q || text.indexOf(q) !== -1);
+      t.classList.toggle('hidden', !show);
+      if (show) visible++;
+    });
+    document.querySelectorAll('h2.group[data-group]').forEach(function (h) {
+      var g = h.dataset.group;
+      var any = topics.some(function (t) { return t.dataset.cat === g && !t.classList.contains('hidden'); });
+      h.style.display = any ? '' : 'none';
+    });
+    document.getElementById('emptyMsg').style.display = visible ? 'none' : 'block';
+  }
+  search.addEventListener('input', applyFilter);
+  document.querySelectorAll('#chips .chip').forEach(function (c) {
+    c.addEventListener('click', function () {
+      document.querySelectorAll('#chips .chip').forEach(function (x) { x.classList.remove('on'); });
+      c.classList.add('on');
+      activeCat = c.dataset.cat;
+      applyFilter();
+    });
+  });
+
+  var strikeCount = 0;
+  var strikeBtn = document.getElementById('strikeBtn');
+  var strikeOut = document.getElementById('strikeOut');
+  function renderStrikes() {
+    [1, 2, 3].forEach(function (n) {
+      document.getElementById('s' + n).classList.toggle('on', strikeCount >= n);
+    });
+  }
+  strikeBtn.addEventListener('click', function () {
+    if (strikeCount >= 3) return;
+    strikeCount++;
+    renderStrikes();
+    if (strikeCount === 1) strikeOut.textContent = '১ম চেষ্টা: ব্লক কার্ড।';
+    else if (strikeCount === 2) strikeOut.textContent = '২য় চেষ্টা: আবার ব্লক কার্ড।';
+    else strikeOut.textContent = '৩য় চেষ্টা: ১০ সেকেন্ডের লক।';
+    if (strikeCount >= 3) strikeBtn.disabled = true;
+  });
+  document.getElementById('strikeReset').addEventListener('click', function () {
+    strikeCount = 0; renderStrikes(); strikeBtn.disabled = false;
+    strikeOut.textContent = 'এখনও কোনো চেষ্টা নেই।';
+  });
+})();
+</script>
+</body>
+</html>
