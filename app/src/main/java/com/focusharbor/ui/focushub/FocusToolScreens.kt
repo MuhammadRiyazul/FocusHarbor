@@ -52,6 +52,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -77,6 +78,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1444,7 +1446,9 @@ fun ReflectPauseRouteScreen(
     val selected = remember(state.apps) { mutableStateListOf<String>().apply { addAll(state.apps) } }
     var showAppPicker by remember { mutableStateOf(false) }
     var showMessages by remember { mutableStateOf(false) }
-    var showCustomMinutes by remember { mutableStateOf(false) }
+    var customMode by remember(state.minutes) {
+        mutableStateOf(state.minutes !in FocusToolsPolicy.REFLECT_PAUSE_MINUTE_CHOICES)
+    }
 
     val installedById = remember(installedApps) {
         installedApps.distinctBy { honestyAppId(it) }.associateBy { honestyAppId(it) }
@@ -1491,32 +1495,27 @@ fun ReflectPauseRouteScreen(
         onSave(draft)
     }
 
+    val styleLabel = stringResource(
+        if (style == FocusToolsPolicy.REFLECT_PAUSE_STYLE_CARD) R.string.focus_tools_reflect_style_card
+        else R.string.focus_tools_reflect_style_banner,
+    )
     ToolPage(
         title = stringResource(R.string.focus_hub_reflectpause_title),
         subtitle = stringResource(R.string.focus_tools_reflect_intro),
         contentPadding = contentPadding,
         onBack = onBack,
         modifier = modifier,
-        bottomBar = {
-            Button(
-                onClick = { on = !isOn },
-                enabled = activeIds.isNotEmpty(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-                    .testTag("reflect_toggle"),
-            ) {
-                Text(
-                    when {
-                        activeIds.isEmpty() -> stringResource(R.string.focus_tools_reflect_pick_first)
-                        isOn -> stringResource(R.string.focus_tools_reflect_stop)
-                        else -> stringResource(R.string.focus_tools_reflect_start, activeIds.size)
-                    },
-                )
-            }
-        },
     ) {
         FocusToolProtectionNotice(protectionEnabled, environment, onOpenQuickFix)
+
+        ReflectPauseStatusCard(
+            isOn = isOn,
+            enabled = activeIds.isNotEmpty(),
+            summary = stringResource(R.string.focus_tools_reflect_summary, minutes, activeIds.size, styleLabel),
+            offLine = stringResource(R.string.focus_tools_reflect_off_line),
+            onCheckedChange = { on = it },
+        )
+        Spacer(Modifier.height(22.dp))
 
         HonestySection(stringResource(R.string.focus_tools_reflect_apps)) {
             HonestyAppsRow(
@@ -1527,43 +1526,41 @@ fun ReflectPauseRouteScreen(
         }
 
         HonestySection(stringResource(R.string.focus_tools_reflect_minutes_label)) {
-            val customChoice = FocusToolsPolicy.REFLECT_PAUSE_CUSTOM_MINUTES_CHOICE
-            val isCustomMinutes = minutes !in FocusToolsPolicy.REFLECT_PAUSE_MINUTE_CHOICES
-            ChoiceChips(
-                choices = FocusToolsPolicy.REFLECT_PAUSE_MINUTE_CHOICES + customChoice,
-                selected = if (isCustomMinutes) customChoice else minutes,
-                label = {
-                    when {
-                        it != customChoice -> stringResource(R.string.focus_tools_duration_minutes, it)
-                        isCustomMinutes -> stringResource(R.string.focus_tools_reflect_minutes_custom_value, minutes)
-                        else -> stringResource(R.string.focus_tools_reflect_minutes_custom)
-                    }
-                },
-                onSelect = {
-                    if (it == customChoice) {
-                        showCustomMinutes = true
-                    } else {
-                        minutes = it
-                    }
-                },
-                tagPrefix = "reflect_minutes",
+            Text(
+                stringResource(R.string.focus_tools_reflect_minutes_hint),
+                style = FocusHarborTheme.typography.xs,
+                color = FocusHarborTheme.colors.secondaryText,
             )
-        }
-
-        HonestySection(stringResource(R.string.focus_tools_reflect_style_label)) {
-            ChoiceChips(
-                choices = listOf(FocusToolsPolicy.REFLECT_PAUSE_STYLE_CARD, FocusToolsPolicy.REFLECT_PAUSE_STYLE_BANNER),
-                selected = style,
-                label = {
-                    if (it == FocusToolsPolicy.REFLECT_PAUSE_STYLE_CARD) {
-                        stringResource(R.string.focus_tools_reflect_style_card)
-                    } else {
-                        stringResource(R.string.focus_tools_reflect_style_banner)
-                    }
-                },
-                onSelect = { style = it },
-                tagPrefix = "reflect_style",
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FocusToolsPolicy.REFLECT_PAUSE_MINUTE_CHOICES.forEach { choice ->
+                    ReflectPauseMinuteTile(
+                        text = stringResource(R.string.focus_tools_duration_minutes, choice),
+                        selected = !customMode && minutes == choice,
+                        tag = "reflect_minutes_$choice",
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            customMode = false
+                            minutes = choice
+                        },
+                    )
+                }
+                ReflectPauseMinuteTile(
+                    text = stringResource(R.string.focus_tools_reflect_custom_short),
+                    selected = customMode,
+                    tag = "reflect_minutes_custom",
+                    modifier = Modifier.weight(1f),
+                    onClick = { customMode = true },
+                )
+            }
+            if (customMode) {
+                ReflectPauseCustomStepper(
+                    minutes = minutes,
+                    onChange = { minutes = it },
+                )
+            }
         }
 
         HonestySection(stringResource(R.string.focus_tools_reflect_messages_label)) {
@@ -1575,17 +1572,31 @@ fun ReflectPauseRouteScreen(
             )
         }
 
-    }
-
-    if (showCustomMinutes) {
-        ReflectPauseCustomMinutesDialog(
-            initial = minutes,
-            onConfirm = { chosen ->
-                minutes = chosen
-                showCustomMinutes = false
-            },
-            onDismiss = { showCustomMinutes = false },
-        )
+        HonestySection(stringResource(R.string.focus_tools_reflect_style_label)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                ReflectPauseStyleCard(
+                    title = stringResource(R.string.focus_tools_reflect_style_card),
+                    description = stringResource(R.string.focus_tools_reflect_style_card_desc),
+                    selected = style == FocusToolsPolicy.REFLECT_PAUSE_STYLE_CARD,
+                    bannerOnTop = false,
+                    tag = "reflect_style_card",
+                    modifier = Modifier.weight(1f),
+                    onClick = { style = FocusToolsPolicy.REFLECT_PAUSE_STYLE_CARD },
+                )
+                ReflectPauseStyleCard(
+                    title = stringResource(R.string.focus_tools_reflect_style_banner),
+                    description = stringResource(R.string.focus_tools_reflect_style_banner_desc),
+                    selected = style == FocusToolsPolicy.REFLECT_PAUSE_STYLE_BANNER,
+                    bannerOnTop = true,
+                    tag = "reflect_style_banner",
+                    modifier = Modifier.weight(1f),
+                    onClick = { style = FocusToolsPolicy.REFLECT_PAUSE_STYLE_BANNER },
+                )
+            }
+        }
     }
 
     if (showAppPicker) {
@@ -1608,71 +1619,232 @@ fun ReflectPauseRouteScreen(
 }
 
 @Composable
-private fun ReflectPauseCustomMinutesDialog(
-    initial: Int,
-    onConfirm: (Int) -> Unit,
-    onDismiss: () -> Unit,
+private fun ReflectPauseStatusCard(
+    isOn: Boolean,
+    enabled: Boolean,
+    summary: String,
+    offLine: String,
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     val colors = FocusHarborTheme.colors
     val typography = FocusHarborTheme.typography
-    var text by remember { mutableStateOf(initial.toString()) }
-    val parsed = text.toIntOrNull()
-    val valid = parsed != null &&
-        parsed in FocusToolsPolicy.REFLECT_PAUSE_MINUTE_MIN..FocusToolsPolicy.REFLECT_PAUSE_MINUTE_MAX
-    val showError = text.isNotEmpty() && !valid
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.elevatedSurface)
+            .border(1.dp, colors.outline.copy(alpha = 0.7f), shape)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .testTag("reflect_status_card"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(if (isOn) R.string.focus_tools_reflect_on else R.string.focus_tools_reflect_off),
+                style = typography.h3,
+                color = colors.primaryText,
+            )
+            Text(
+                if (isOn) summary else offLine,
+                style = typography.xs.copy(fontWeight = if (isOn) FontWeight.SemiBold else FontWeight.Normal),
+                color = if (isOn) colors.primarySage else colors.secondaryText,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        Switch(
+            checked = isOn,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.background,
+                checkedTrackColor = colors.primarySage,
+            ),
+            modifier = Modifier.testTag("reflect_toggle"),
+        )
+    }
+}
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = colors.surface,
+@Composable
+private fun ReflectPauseMinuteTile(
+    text: String,
+    selected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = FocusHarborTheme.colors
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) colors.primarySage.copy(alpha = 0.24f) else colors.glass)
+            .border(1.dp, if (selected) colors.primarySage else colors.glassBorder, shape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp, horizontal = 2.dp)
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = FocusHarborTheme.typography.xs.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            ),
+            color = if (selected) colors.forestText else colors.secondaryText,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
+    }
+}
+
+@Composable
+private fun ReflectPauseCustomStepper(minutes: Int, onChange: (Int) -> Unit) {
+    val colors = FocusHarborTheme.colors
+    val typography = FocusHarborTheme.typography
+    val shape = RoundedCornerShape(14.dp)
+    val min = FocusToolsPolicy.REFLECT_PAUSE_MINUTE_MIN
+    val max = FocusToolsPolicy.REFLECT_PAUSE_MINUTE_MAX
+    var text by remember(minutes) { mutableStateOf(minutes.toString()) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.elevatedSurface)
+            .border(1.dp, colors.outline.copy(alpha = 0.7f), shape)
+            .padding(14.dp)
+            .testTag("reflect_custom_card"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            stringResource(R.string.focus_tools_reflect_custom_card),
+            style = typography.xs,
+            color = colors.secondaryText,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(
-                Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    stringResource(R.string.focus_tools_reflect_custom_title),
-                    style = typography.h3,
-                    color = colors.primaryText,
-                )
-                OutlinedTextField(
+            ReflectPauseStepButton(label = "−", enabled = minutes > min, tag = "reflect_custom_minus") {
+                onChange(minutes - 1)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicTextField(
                     value = text,
-                    onValueChange = { text = it.filter(Char::isDigit).take(3) },
-                    modifier = Modifier.fillMaxWidth(),
+                    onValueChange = { raw ->
+                        val digits = raw.filter(Char::isDigit).take(3)
+                        text = digits
+                        digits.toIntOrNull()?.let { if (it in min..max) onChange(it) }
+                    },
                     singleLine = true,
-                    isError = showError,
+                    textStyle = typography.h2.copy(color = colors.primaryText, textAlign = TextAlign.Center),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    suffix = { Text(stringResource(R.string.focus_tools_reflect_custom_unit)) },
+                    modifier = Modifier
+                        .width(96.dp)
+                        .testTag("reflect_custom_input"),
                 )
+                Spacer(Modifier.width(6.dp))
                 Text(
-                    stringResource(
-                        if (showError) R.string.focus_tools_reflect_custom_error else R.string.focus_tools_reflect_custom_hint,
-                        FocusToolsPolicy.REFLECT_PAUSE_MINUTE_MIN,
-                        FocusToolsPolicy.REFLECT_PAUSE_MINUTE_MAX,
-                    ),
-                    style = typography.xs,
-                    color = if (showError) colors.error else colors.secondaryText,
+                    stringResource(R.string.focus_tools_reflect_custom_unit),
+                    style = typography.sub,
+                    color = colors.secondaryText,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.focus_tools_cancel))
-                    }
-                    Button(
-                        onClick = { parsed?.let(onConfirm) },
-                        enabled = valid,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(R.string.focus_tools_reflect_custom_save))
-                    }
-                }
+            }
+            ReflectPauseStepButton(label = "+", enabled = minutes < max, tag = "reflect_custom_plus") {
+                onChange(minutes + 1)
             }
         }
+    }
+}
+
+@Composable
+private fun ReflectPauseStepButton(label: String, enabled: Boolean, tag: String, onClick: () -> Unit) {
+    val colors = FocusHarborTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier = Modifier
+            .size(52.dp)
+            .alpha(if (enabled) 1f else 0.4f)
+            .clip(shape)
+            .background(colors.glass)
+            .border(1.dp, colors.glassBorder, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = FocusHarborTheme.typography.h2, color = colors.primaryText)
+    }
+}
+
+@Composable
+private fun ReflectPauseStyleCard(
+    title: String,
+    description: String,
+    selected: Boolean,
+    bannerOnTop: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = FocusHarborTheme.colors
+    val typography = FocusHarborTheme.typography
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) colors.primarySage.copy(alpha = 0.18f) else colors.glass)
+            .border(1.dp, if (selected) colors.primarySage else colors.glassBorder, shape)
+            .clickable(onClick = onClick)
+            .padding(10.dp)
+            .testTag(tag),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(70.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.background.copy(alpha = 0.6f)),
+        ) {
+            if (bannerOnTop) {
+                Spacer(
+                    Modifier
+                        .padding(6.dp)
+                        .fillMaxWidth()
+                        .height(18.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colors.primarySage),
+                )
+                Spacer(
+                    Modifier
+                        .padding(start = 10.dp, end = 40.dp, top = 38.dp)
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(colors.secondaryText.copy(alpha = 0.5f)),
+                )
+            } else {
+                Spacer(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(6.dp)
+                        .fillMaxWidth()
+                        .height(32.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.primarySage),
+                )
+                Spacer(
+                    Modifier
+                        .padding(start = 10.dp, end = 40.dp, top = 12.dp)
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(colors.secondaryText.copy(alpha = 0.5f)),
+                )
+            }
+        }
+        Text(title, style = typography.sub.copy(fontWeight = FontWeight.Bold), color = colors.primaryText)
+        Text(description, style = typography.xs, color = colors.secondaryText)
     }
 }
 
@@ -1706,7 +1878,11 @@ private fun ReflectPauseMessagesRow(messages: List<ReflectPauseMessage>, onOpen:
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Text("+", style = typography.h3, color = colors.primarySage)
+        Text(
+            stringResource(R.string.focus_tools_reflect_manage),
+            style = typography.xs.copy(fontWeight = FontWeight.Bold),
+            color = colors.primarySage,
+        )
     }
 }
 

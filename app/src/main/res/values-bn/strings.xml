@@ -1435,8 +1435,8 @@
     <string name="focus_tools_reflect_intro">নির্বাচিত অ্যাপ খুললে এই সময় পর রিমাইন্ডার আসবে।</string>
     <string name="focus_tools_reflect_apps">কোন অ্যাপে</string>
     <string name="focus_tools_reflect_apps_hint">প্রতিটা অ্যাপ নিজের সময় আলাদা করে গোনে।</string>
-    <string name="focus_tools_reflect_minutes_label">কত মিনিট পর মনে করাবে</string>
-    <string name="focus_tools_reflect_minutes_hint">একটা অ্যাপে কত মিনিট ব্যবহারের পর স্মারক আসবে।</string>
+    <string name="focus_tools_reflect_minutes_label">কতক্ষণ পর মনে করাবে</string>
+    <string name="focus_tools_reflect_minutes_hint">বেছে নেওয়া অ্যাপে কত মিনিট থাকলে স্মারক আসবে।</string>
     <string name="focus_tools_reflect_style_label">কীভাবে দেখাবে</string>
     <string name="focus_tools_reflect_style_card">নিচের কার্ড</string>
     <string name="focus_tools_reflect_style_banner">ওপরের ব্যানার</string>
@@ -1504,5 +1504,14 @@
     <string name="reflect_pause_overlay_stop">এখন বন্ধ করুন</string>
     <string name="reflect_pause_overlay_continue">চালিয়ে যান</string>
     <string name="reflect_pause_overlay_close_cd">মনে করিয়ে দেওয়া সরান</string>
+    <string name="focus_tools_reflect_on">চালু</string>
+    <string name="focus_tools_reflect_off">বন্ধ</string>
+    <string name="focus_tools_reflect_off_line">বন্ধ আছে। মনে করানো পেতে চালু করুন।</string>
+    <string name="focus_tools_reflect_summary">প্রতি %1$d মিনিটে · %2$dটি app · %3$s</string>
+    <string name="focus_tools_reflect_custom_short">নিজের</string>
+    <string name="focus_tools_reflect_custom_card">নিজের সময় (১–১৮০ মিনিট)</string>
+    <string name="focus_tools_reflect_style_card_desc">নিচে একটি কার্ড, সাথে বের হন ও চালিয়ে যান। ৫ সেকেন্ড পর নিজে বন্ধ হবে।</string>
+    <string name="focus_tools_reflect_style_banner_desc">উপরে একটি ব্যানার। যেকোনো দিকে swipe করে সরান। ৫ সেকেন্ড পর নিজে বন্ধ হবে।</string>
+    <string name="focus_tools_reflect_manage">ঠিক করুন</string>
 </resources>    
 

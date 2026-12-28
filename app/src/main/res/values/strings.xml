@@ -1435,8 +1435,8 @@
     <string name="focus_tools_reflect_intro">Remind me after opening a picked app. Nothing is blocked.</string>
     <string name="focus_tools_reflect_apps">Which apps</string>
     <string name="focus_tools_reflect_apps_hint">Each app counts its own time.</string>
-    <string name="focus_tools_reflect_minutes_label">Remind after how many minutes</string>
-    <string name="focus_tools_reflect_minutes_hint">Minutes of use in one app before the reminder.</string>
+    <string name="focus_tools_reflect_minutes_label">Remind me after</string>
+    <string name="focus_tools_reflect_minutes_hint">How many minutes you stay in a picked app before a reminder shows.</string>
     <string name="focus_tools_reflect_style_label">How to show</string>
     <string name="focus_tools_reflect_style_card">Bottom card</string>
     <string name="focus_tools_reflect_style_banner">Top banner</string>
@@ -1504,5 +1504,14 @@
     <string name="reflect_pause_overlay_stop">Go home</string>
     <string name="reflect_pause_overlay_continue">Continue</string>
     <string name="reflect_pause_overlay_close_cd">Dismiss reminder</string>
+    <string name="focus_tools_reflect_on">On</string>
+    <string name="focus_tools_reflect_off">Off</string>
+    <string name="focus_tools_reflect_off_line">Off. Turn it on to get reminders.</string>
+    <string name="focus_tools_reflect_summary">Every %1$d min · %2$d apps · %3$s</string>
+    <string name="focus_tools_reflect_custom_short">Custom</string>
+    <string name="focus_tools_reflect_custom_card">Custom minutes (1–180)</string>
+    <string name="focus_tools_reflect_style_card_desc">A card at the bottom with Leave and Continue. Closes after 5 seconds.</string>
+    <string name="focus_tools_reflect_style_banner_desc">A strip at the top. Swipe it away in any direction. Closes after 5 seconds.</string>
+    <string name="focus_tools_reflect_manage">Manage</string>
 </resources>
 
