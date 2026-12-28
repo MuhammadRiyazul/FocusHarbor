@@ -154,6 +154,7 @@
     <string name="focus_tools_honesty_apps_hint">Tap to choose apps. The reminder works on the apps you select.</string>
     <string name="focus_tools_honesty_pick_app_hint">Pick at least one app to save.</string>
     <string name="focus_tools_honesty_wait">Take a moment · %1$d seconds</string>
+    <string name="focus_tools_honesty_ready">You can continue now</string>
     <string name="focus_tools_honesty_continue">Continue to app</string>
     <string name="focus_tools_honesty_go_home">Go back Home</string>
     <string name="focus_tools_save">Save settings</string>
@@ -909,7 +910,7 @@
     <string name="enforce_warning_body">%1$d of %2$d min used today · daily limit ends soon</string>
     <string name="enforce_warning_dismiss_cd">Dismiss warning</string>
     <string name="enforce_app_full_title">App blocked</string>
-    <string name="enforce_app_full_body">Your Block entirely rule blocks %1$s. Change it in Focus Harbor to reopen the app.</string>
+    <string name="enforce_app_full_body">%1$s is blocked entirely. To open it again, change the rule in Focus Harbor.</string>
     <string name="enforce_app_limit_title">Daily limit reached</string>
     <string name="enforce_app_limit_body">%1$s · %2$d of %3$d min today. The limit resets at midnight.</string>
     <string name="enforce_profile_title">Blocked by Focus Profile</string>

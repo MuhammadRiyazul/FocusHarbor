@@ -32,6 +32,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -187,6 +188,15 @@ fun EnforcementBlockCardOverlay(
             action = action,
             reelsScopeLabel = reelsScope,
         )
+    }
+
+    val honestySeconds = (action as? RuntimeEnforcementAction.ShowHonestyReminder)?.reflectionSeconds ?: 0
+    var honestyRemaining by remember(action) { mutableStateOf(honestySeconds) }
+    LaunchedEffect(action) {
+        while (honestyRemaining > 0) {
+            delay(1_000L)
+            honestyRemaining -= 1
+        }
     }
 
     val iconKey: String
@@ -384,10 +394,19 @@ fun EnforcementBlockCardOverlay(
                 modifier = Modifier.widthIn(max = 280.dp),
             )
 
-            if (attemptLabel != null) {
+            val shownAttemptLabel = if (action is RuntimeEnforcementAction.ShowHonestyReminder) {
+                if (honestyRemaining > 0) {
+                    stringResource(R.string.focus_tools_honesty_wait, honestyRemaining)
+                } else {
+                    stringResource(R.string.focus_tools_honesty_ready)
+                }
+            } else {
+                attemptLabel
+            }
+            if (shownAttemptLabel != null) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = attemptLabel,
+                    text = shownAttemptLabel,
                     style = typography.xs.copy(fontWeight = FontWeight.Bold),
                     color = colors.secondaryText,
                     textAlign = TextAlign.Center,
@@ -404,7 +423,7 @@ fun EnforcementBlockCardOverlay(
                 if (action is RuntimeEnforcementAction.ShowHonestyReminder) {
                     Button(
                         onClick = onContinueHonesty,
-                        enabled = actionsEnabled,
+                        enabled = actionsEnabled && honestyRemaining == 0,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)

@@ -154,6 +154,7 @@
     <string name="focus_tools_honesty_apps_hint">অ্যাপ বেছে নিতে ট্যাপ করুন। যে অ্যাপগুলো বাছবেন, রিমাইন্ডার সেগুলোতে চলবে।</string>
     <string name="focus_tools_honesty_pick_app_hint">সেভ করতে অন্তত একটি অ্যাপ বেছে নিন।</string>
     <string name="focus_tools_honesty_wait">একটু ভাবুন · %1$d সেকেন্ড</string>
+    <string name="focus_tools_honesty_ready">এখন অ্যাপে যেতে পারেন</string>
     <string name="focus_tools_honesty_continue">অ্যাপে যান</string>
     <string name="focus_tools_honesty_go_home">হোমে ফিরুন</string>
     <string name="focus_tools_save">সেটিংস সেভ</string>
@@ -909,7 +910,7 @@
     <string name="enforce_warning_body">আজ %2$d মিনিটের মধ্যে %1$d মিনিট ব্যবহার হয়েছে · দৈনিক লিমিট শীঘ্রই শেষ</string>
     <string name="enforce_warning_dismiss_cd">সতর্কবার্তা সরান</string>
     <string name="enforce_app_full_title">অ্যাপ ব্লক করা হয়েছে</string>
-    <string name="enforce_app_full_body">“পুরো ব্লক” নিয়মের কারণে %1$s বন্ধ আছে। আবার খুলতে Focus Harbor-এ নিয়মটি বদলান।</string>
+    <string name="enforce_app_full_body">%1$s সম্পূর্ণ ব্লক করা আছে। আবার খুলতে Focus Harbor-এ নিয়মটি বদলান।</string>
     <string name="enforce_app_limit_title">আজকের লিমিট শেষ</string>
     <string name="enforce_app_limit_body">%1$s · আজ %3$d মিনিটের মধ্যে %2$d মিনিট হয়েছে। লিমিট মাঝরাতে আবার শুরু হয়।</string>
     <string name="enforce_profile_title">Focus Profile এই অ্যাপ ব্লক করেছে</string>
