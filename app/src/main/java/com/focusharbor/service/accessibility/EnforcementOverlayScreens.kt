@@ -5,6 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +35,10 @@ import androidx.compose.material3.Text
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +52,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -57,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusharbor.R
 import com.focusharbor.data.repository.PauseAllowanceRepository
+import com.focusharbor.platform.UsageStatsReader
 import com.focusharbor.ui.components.AppIcon
 import com.focusharbor.ui.theme.FocusHarborIcon
 import com.focusharbor.ui.theme.FocusHarborIcons
@@ -190,13 +200,15 @@ fun EnforcementBlockCardOverlay(
         )
     }
 
-    val honestySeconds = (action as? RuntimeEnforcementAction.ShowHonestyReminder)?.reflectionSeconds ?: 0
-    var honestyRemaining by remember(action) { mutableStateOf(honestySeconds) }
-    LaunchedEffect(action) {
-        while (honestyRemaining > 0) {
-            delay(1_000L)
-            honestyRemaining -= 1
-        }
+    if (action is RuntimeEnforcementAction.ShowHonestyReminder) {
+        HonestyReminderOverlay(
+            action = action,
+            actionsEnabled = actionsEnabled,
+            onGoBack = onGotIt,
+            onContinue = onContinueHonesty,
+            modifier = modifier,
+        )
+        return
     }
 
     val iconKey: String
@@ -394,19 +406,10 @@ fun EnforcementBlockCardOverlay(
                 modifier = Modifier.widthIn(max = 280.dp),
             )
 
-            val shownAttemptLabel = if (action is RuntimeEnforcementAction.ShowHonestyReminder) {
-                if (honestyRemaining > 0) {
-                    stringResource(R.string.focus_tools_honesty_wait, honestyRemaining)
-                } else {
-                    stringResource(R.string.focus_tools_honesty_ready)
-                }
-            } else {
-                attemptLabel
-            }
-            if (shownAttemptLabel != null) {
+            if (attemptLabel != null) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = shownAttemptLabel,
+                    text = attemptLabel,
                     style = typography.xs.copy(fontWeight = FontWeight.Bold),
                     color = colors.secondaryText,
                     textAlign = TextAlign.Center,
@@ -423,7 +426,7 @@ fun EnforcementBlockCardOverlay(
                 if (action is RuntimeEnforcementAction.ShowHonestyReminder) {
                     Button(
                         onClick = onContinueHonesty,
-                        enabled = actionsEnabled && honestyRemaining == 0,
+                        enabled = actionsEnabled,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
@@ -715,4 +718,254 @@ private fun localizedSurfaceLabel(surface: DetectedSurface): String = when (surf
     DetectedSurface.YOUTUBE_SHORTS -> stringResource(R.string.enforce_surface_yt_shorts)
     DetectedSurface.YOUTUBE_COMMENTS -> stringResource(R.string.enforce_yt_comments_title)
     DetectedSurface.TIKTOK_FULL -> stringResource(R.string.enforce_surface_tiktok)
+}
+
+/**
+ * Honesty Reminder pause screen, laid out like `Honesty-Overlay-X-Theme-Preview.html`:
+ * app icon and name, today's pause/open/usage stats, breathing circle with a live countdown,
+ * headline, and "Continue to app" which stays dimmed until the countdown reaches 0.
+ * Usage numbers come from `ShowHonestyReminder`; a null value shows "Not tracked" or is hidden.
+ */
+@Composable
+private fun HonestyReminderOverlay(
+    action: RuntimeEnforcementAction.ShowHonestyReminder,
+    actionsEnabled: Boolean,
+    onGoBack: () -> Unit,
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val purple = action.overlayTheme == "purple"
+    val background = if (purple) Color(0xFF282A36) else Color(0xFF405D46)
+    val textColor = if (purple) Color(0xFFF8F8F2) else Color(0xFFF1F0E6)
+    val mutedColor = if (purple) Color(0xFFB6BAD0) else Color(0xFFC9D3C3)
+    val accent = if (purple) Color(0xFFBD93F9) else Color(0xFFB8C8A0)
+    val statsFill = if (purple) Color(0xFF343746) else Color.White.copy(alpha = 0.08f)
+    val statsBorder = if (purple) Color(0xFF44475A) else Color.White.copy(alpha = 0.14f)
+    val pillFill = if (purple) Color(0xFF44475A) else Color.White.copy(alpha = 0.10f)
+    val ringTrack = if (purple) Color(0xFF44475A) else Color(0xFFF1F0E6).copy(alpha = 0.18f)
+    val outlineColor = if (purple) Color(0xFF6272A4) else Color(0xFFC9D3C3)
+
+    var remaining by remember(action) { mutableStateOf(action.reflectionSeconds.coerceAtLeast(0)) }
+    LaunchedEffect(action) {
+        while (remaining > 0) {
+            delay(1_000L)
+            remaining -= 1
+        }
+    }
+    val ready = remaining == 0
+
+    val breathTransition = rememberInfiniteTransition(label = "honesty_breath")
+    val breathScale by breathTransition.animateFloat(
+        initialValue = 0.82f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "honesty_breath_scale",
+    )
+
+    val appLabel = action.appLabel
+    val usedText = action.appTodaySeconds?.let {
+        stringResource(R.string.focus_tools_honesty_app_today, UsageStatsReader.formatHoursMinutes(it))
+    } ?: stringResource(R.string.reports_not_tracked)
+    val headline = action.prompt.ifBlank { stringResource(R.string.focus_tools_honesty_headline) }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(background)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent()
+                    }
+                }
+            }
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .testTag("enforcement_block_card"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 22.dp, vertical = 26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            AppIcon(
+                packageName = action.packageName,
+                size = 72.dp,
+                cornerRadius = 22.dp,
+                fallbackAbbr = appLabel.take(2).uppercase(),
+                contentDescription = appLabel,
+                modifier = Modifier.testTag("enforcement_block_app_icon"),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = appLabel,
+                color = textColor,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(statsFill)
+                    .border(1.dp, statsBorder, RoundedCornerShape(18.dp))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(modifier = Modifier.size(76.dp), contentAlignment = Alignment.Center) {
+                    Canvas(modifier = Modifier.size(76.dp)) {
+                        val strokePx = 5.dp.toPx()
+                        val radius = size.minDimension / 2f - strokePx / 2f
+                        drawCircle(color = ringTrack, radius = radius, style = Stroke(width = strokePx))
+                        drawCircle(color = accent, radius = radius, style = Stroke(width = strokePx))
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = action.pausesToday.toString(),
+                            color = textColor,
+                            fontSize = 20.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                        Text(
+                            text = stringResource(R.string.focus_tools_honesty_pauses_word),
+                            color = mutedColor,
+                            fontSize = 10.sp,
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    HonestyStatPill(
+                        text = stringResource(R.string.focus_tools_honesty_opens_today, action.opensToday),
+                        fill = pillFill,
+                        color = textColor,
+                    )
+                    HonestyStatPill(text = usedText, fill = pillFill, color = textColor)
+                }
+            }
+
+            action.totalTodaySeconds?.let { total ->
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(
+                        R.string.focus_tools_honesty_total_today,
+                        UsageStatsReader.formatHoursMinutes(total),
+                    ),
+                    color = mutedColor,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+            Box(modifier = Modifier.size(160.dp), contentAlignment = Alignment.Center) {
+                Canvas(modifier = Modifier.size(160.dp)) {
+                    val half = size.minDimension / 2f
+                    val ringPx = 1.5.dp.toPx()
+                    drawCircle(color = accent.copy(alpha = 0.3f), radius = half - ringPx, style = Stroke(width = ringPx))
+                    drawCircle(
+                        color = accent.copy(alpha = 0.3f),
+                        radius = half * 0.675f * breathScale,
+                        style = Stroke(width = ringPx),
+                    )
+                    drawCircle(color = accent.copy(alpha = 0.3f), radius = half * 0.41f, style = Stroke(width = ringPx))
+                    drawCircle(color = accent, radius = 5.dp.toPx())
+                }
+            }
+            Text(
+                text = stringResource(R.string.calm_breathe_out),
+                color = mutedColor,
+                fontSize = 12.sp,
+            )
+            Text(
+                text = remaining.toString(),
+                color = accent,
+                fontSize = 72.sp,
+                lineHeight = 72.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.testTag("honesty_reminder_countdown"),
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = headline,
+                color = textColor,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.focus_tools_honesty_pause_label, action.reflectionSeconds),
+                color = mutedColor,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+            OutlinedButton(
+                onClick = onGoBack,
+                enabled = actionsEnabled,
+                modifier = Modifier
+                    .widthIn(max = 260.dp)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("honesty_reminder_go_home"),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, outlineColor),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.focus_tools_honesty_go_back),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.focus_tools_honesty_continue),
+                color = textColor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .alpha(if (ready) 1f else 0.4f)
+                    .clickable(enabled = actionsEnabled && ready, onClick = onContinue)
+                    .padding(12.dp)
+                    .testTag("honesty_reminder_continue"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HonestyStatPill(text: String, fill: Color, color: Color) {
+    Text(
+        text = text,
+        color = color,
+        fontSize = 12.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(fill)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+    )
 }
