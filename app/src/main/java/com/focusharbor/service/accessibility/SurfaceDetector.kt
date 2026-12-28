@@ -134,7 +134,8 @@ object ReelsShortsConfigParser {
         DetectedSurface.INSTAGRAM_STORIES -> toggles.ig_stories
         DetectedSurface.YOUTUBE_SHORTS -> toggles.yt_shorts
         DetectedSurface.YOUTUBE_COMMENTS -> toggles.yt_comments
-        DetectedSurface.TIKTOK_FULL -> toggles.tiktok_full
+        // TikTok is always fully blocked, reels included. The toggle is locked on in Reels & Shorts.
+        DetectedSurface.TIKTOK_FULL -> true
     }
 }
 

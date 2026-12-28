@@ -502,7 +502,7 @@
     <string name="reels_desc_ig_reels">উল্লম্ব শর্ট-ফর্ম ফিড</string>
     <string name="reels_desc_yt_shorts">সাধারণ লম্বা ভিডিও ব্রাউজিংয়ে কোনো বাধা নেই</string>
     <string name="reels_desc_yt_comments">ঐচ্ছিক · কমেন্ট বন্ধ থাকে, ভিডিও স্বাভাবিকভাবে চলে</string>
-    <string name="reels_desc_tiktok_full">এখানেই একটি টগল, App Blocker-এ আলাদা করে নেই</string>
+    <string name="reels_desc_tiktok_full">সবসময় চালু। TikTok বন্ধ থাকবে, তার reel-ও একসাথে বন্ধ থাকবে।</string>
     <string name="reels_footer_note">Accessibility পারমিশন বাতিল হলে এই স্ক্রিনে টগলের বদলে একটি ব্যানার দেখায়, যেখান থেকে সেটআপে ফিরে যাওয়া যায়।</string>
     <string name="reels_no_apps_title">সমর্থিত কোনো অ্যাপ ইনস্টল করা নেই</string>
     <string name="reels_no_apps_body">Facebook, Facebook Lite, Instagram, YouTube ও TikTok ইনস্টল থাকলে তাদের সুইচ এখানে দেখাবে।</string>

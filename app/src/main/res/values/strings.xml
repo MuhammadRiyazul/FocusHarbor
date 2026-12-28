@@ -502,7 +502,7 @@
     <string name="reels_desc_ig_reels">Vertical short-form feed</string>
     <string name="reels_desc_yt_shorts">Normal long-form browsing is never affected</string>
     <string name="reels_desc_yt_comments">Optional · comments stay closed, videos play normally</string>
-    <string name="reels_desc_tiktok_full">One toggle here; it is not duplicated in App Blocker</string>
+    <string name="reels_desc_tiktok_full">Always on. TikTok stays closed, and its reels are blocked with it.</string>
     <string name="reels_footer_note">If Accessibility permission is revoked, this screen shows a blocking banner with a link back to setup instead of these toggles.</string>
     <string name="reels_no_apps_title">No supported apps installed</string>
     <string name="reels_no_apps_body">Facebook, Facebook Lite, Instagram, YouTube, and TikTok rows appear here automatically when installed.</string>

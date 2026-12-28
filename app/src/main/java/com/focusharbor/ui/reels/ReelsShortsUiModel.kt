@@ -130,7 +130,7 @@ enum class ReelsSurfaceRowKey(
         group = ReelsGroupId.TIKTOK,
         title = "TikTok (full app block)",
         descriptionRes = R.string.reels_desc_tiktok_full,
-        isMandatory = false,
+        isMandatory = true,
     ),
 }
 
