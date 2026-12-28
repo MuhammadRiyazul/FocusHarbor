@@ -463,6 +463,7 @@ class FocusAccessibilityService : AccessibilityService() {
                     Log.i(REFLECT_PAUSE_TAG, "no_message_on pkg=$targetPackage")
                     break
                 }
+                val todayMinutes = withContext(Dispatchers.IO) { reflectPauseTodayMinutes(app, targetPackage) }
                 val stillInApp = withContext(Dispatchers.Main.immediate) {
                     if (lastForegroundPackage != targetPackage) {
                         Log.i(REFLECT_PAUSE_TAG, "left_app pkg=$targetPackage")
@@ -495,6 +496,8 @@ class FocusAccessibilityService : AccessibilityService() {
                                 message = message,
                                 minutes = current.minutes,
                                 bottomCard = current.style == FocusToolsPolicy.REFLECT_PAUSE_STYLE_CARD,
+                                language = livePrefs.language,
+                                todayMinutes = todayMinutes,
                             ),
                             onStop = { performGlobalAction(GLOBAL_ACTION_HOME) },
                         )
@@ -505,6 +508,18 @@ class FocusAccessibilityService : AccessibilityService() {
             }
         }
     }
+
+    /** Minutes used in [packageName] today, or null when usage access is off. */
+    private suspend fun reflectPauseTodayMinutes(app: FocusHarborApplication, packageName: String): Int? =
+        runCatching {
+            val nowMillis = System.currentTimeMillis()
+            val summary = UsageStatsReader.readTodayAndYesterdayUsage(context = app, nowMillis = nowMillis).first
+            if (summary.usageAccessGranted == true) {
+                app.dailyUsageMeter.usedMinutesToday(packageName, nowMillis)
+            } else {
+                null
+            }
+        }.getOrNull()
 
     private fun maybeShowFocusToolInterruption(
         app: FocusHarborApplication,

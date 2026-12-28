@@ -55,4 +55,19 @@ class ReflectPauseMessagePickTest {
         assertFalse(FocusToolsPolicy.reflectPauseAppPicked(on, "com.google.android.youtube", "YouTube"))
         assertFalse(FocusToolsPolicy.reflectPauseAppPicked(on.copy(on = false), "com.instagram.android", "Instagram"))
     }
+
+    @Test
+    fun presetsFollowTheLanguageSetting() {
+        val bn = PrototypeDefaults.REFLECT_PAUSE_PRESET_TEXTS[0]
+        val en = PrototypeDefaults.REFLECT_PAUSE_PRESET_TEXTS_EN[0]
+        assertEquals(en, PrototypeDefaults.localizeReflectPauseMessage(bn, "en"))
+        assertEquals(bn, PrototypeDefaults.localizeReflectPauseMessage(en, "bn"))
+        assertEquals(bn, PrototypeDefaults.localizeReflectPauseMessage(bn, "bn"))
+    }
+
+    @Test
+    fun customMessagesAreNotTranslated() {
+        assertEquals("My own note", PrototypeDefaults.localizeReflectPauseMessage("My own note", "en"))
+        assertEquals("My own note", PrototypeDefaults.localizeReflectPauseMessage("My own note", "bn"))
+    }
 }

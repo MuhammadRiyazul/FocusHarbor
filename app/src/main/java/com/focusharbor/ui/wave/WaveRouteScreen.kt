@@ -1,9 +1,14 @@
 package com.focusharbor.ui.wave
 
+import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
-import android.app.Activity
+import android.os.Build
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import android.util.Log
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
@@ -165,7 +170,23 @@ internal fun WaveRouteScreen(
         }
     }
 
+    /**
+     * Wave audio shows its player in the notification panel. Android 13+ needs the notification permission
+     * for that, so ask once when the user starts something. The request is 16-bit (see WaveAudioPicker).
+     */
+    fun ensureWaveNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val activity = context.findWaveActivity() ?: return
+        ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), WAVE_NOTIFICATION_REQUEST_CODE)
+    }
+
     fun handlePickedAudio(uri: Uri?) {
+        ensureWaveNotificationPermission()
         if (uri == null) {
             showMyAudioDialog = true
         } else {
@@ -252,6 +273,7 @@ internal fun WaveRouteScreen(
     }
 
     fun playSelectedQuran(surahNumber: Int, reciterId: String) {
+        ensureWaveNotificationPermission()
         val safeSurah = surahNumber.coerceIn(1, WaveCatalog.surahNames.size)
         val surahName = WaveCatalog.surahNames.getOrNull(safeSurah - 1).orEmpty()
         playbackController?.playQuran(
@@ -264,6 +286,7 @@ internal fun WaveRouteScreen(
     }
 
     fun startAmbient(layers: Map<String, Int>, title: String) {
+        ensureWaveNotificationPermission()
         val controller = playbackController ?: return
         val missingIds = layers.keys.filter { WaveSoundSources.urlFor(it) == null }
         if (missingIds.isNotEmpty()) {
@@ -2182,6 +2205,8 @@ private fun queryDisplayName(context: Context, uri: Uri): String? = runCatching 
         }
     }
 }.getOrNull()
+
+private const val WAVE_NOTIFICATION_REQUEST_CODE = 0x2A12
 
 private tailrec fun Context.findWaveActivity(): Activity? = when (this) {
     is Activity -> this

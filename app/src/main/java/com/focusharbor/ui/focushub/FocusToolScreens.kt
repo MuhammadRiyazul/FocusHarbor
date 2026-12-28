@@ -72,6 +72,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -1774,7 +1775,10 @@ private fun ReflectPauseMessagesDialog(
                             )
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    message.text,
+                                    PrototypeDefaults.localizeReflectPauseMessage(
+                                        message.text,
+                                        if (LocalConfiguration.current.locales[0].language == "bn") "bn" else "en",
+                                    ),
                                     style = typography.sm,
                                     color = if (message.on) colors.primaryText else colors.secondaryText,
                                 )

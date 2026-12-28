@@ -330,6 +330,36 @@ object PrototypeDefaults {
         "একটু বাইরে তাকান, তারপর ফিরবেন।",
     )
 
+    /** English versions of [REFLECT_PAUSE_PRESET_TEXTS], same order, same meaning. */
+    val REFLECT_PAUSE_PRESET_TEXTS_EN: List<String> = listOf(
+        "Pause for a moment? Stop now if you like.",
+        "Did you find what you needed?",
+        "Your time is yours. Keep going if you want more.",
+        "Stop, think, then continue.",
+        "What are you looking for right now?",
+        "Did you get done what you came here to do?",
+        "Let your eyes rest a little. Drink some water.",
+        "Is there anything else left to see?",
+        "Is what you are watching now really needed?",
+        "Look up for a moment, then come back.",
+    )
+
+    /**
+     * Returns a preset message in the requested language. Presets are stored in Bengali, so either
+     * language's text is mapped to the same slot. Custom or unknown text is returned unchanged.
+     */
+    fun localizeReflectPauseMessage(text: String, language: String): String {
+        val index = REFLECT_PAUSE_PRESET_TEXTS.indexOf(text).takeIf { it >= 0 }
+            ?: REFLECT_PAUSE_PRESET_TEXTS_EN.indexOf(text).takeIf { it >= 0 }
+            ?: return text
+        val resolved = if (language == "system") java.util.Locale.getDefault().language else language
+        return if (resolved.equals("bn", ignoreCase = true)) {
+            REFLECT_PAUSE_PRESET_TEXTS[index]
+        } else {
+            REFLECT_PAUSE_PRESET_TEXTS_EN[index]
+        }
+    }
+
     fun reflectPauseMessages(): List<ReflectPauseMessage> =
         REFLECT_PAUSE_PRESET_TEXTS.map { ReflectPauseMessage(text = it) }
 

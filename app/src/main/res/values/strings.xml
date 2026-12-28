@@ -1499,7 +1499,8 @@
     <string name="perm_title_audio_files">Audio files for My Audio</string>
     <string name="perm_why_audio_files">Files are picked with the system picker. No storage access is requested.</string>
     <string name="perm_status_not_needed">Not needed</string>
-    <string name="reflect_pause_overlay_sub">You have been in %1$s for %2$d min</string>
+    <string name="reflect_pause_overlay_sub">You\'ve used %1$s for %2$d min today</string>
+    <string name="reflect_pause_overlay_sub_plain">You\'re still in this app</string>
     <string name="reflect_pause_overlay_stop">Go home</string>
     <string name="reflect_pause_overlay_continue">Continue</string>
     <string name="reflect_pause_overlay_close_cd">Dismiss reminder</string>

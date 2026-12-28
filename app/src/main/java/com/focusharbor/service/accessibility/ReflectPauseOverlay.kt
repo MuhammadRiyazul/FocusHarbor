@@ -1,7 +1,7 @@
 package com.focusharbor.service.accessibility
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.focusharbor.R
+import com.focusharbor.data.repository.PrototypeDefaults
 import com.focusharbor.ui.theme.FocusHarborTheme
 
 /** One Reflect Pause reminder to show over a picked app. Not a blocking action. */
@@ -41,6 +43,10 @@ data class ReflectPauseNotice(
     val message: String,
     val minutes: Int,
     val bottomCard: Boolean,
+    /** App language setting ("en", "bn" or "system"). Used to show the preset in the right language. */
+    val language: String = "en",
+    /** Minutes used in this app today. Null when usage access is off. */
+    val todayMinutes: Int? = null,
 )
 
 /**
@@ -56,7 +62,10 @@ fun ReflectPauseOverlayScreen(
 ) {
     val colors = FocusHarborTheme.colors
     val typography = FocusHarborTheme.typography
-    val subtitle = stringResource(R.string.reflect_pause_overlay_sub, notice.appLabel, notice.minutes)
+    val subtitle = notice.todayMinutes?.let { minutes ->
+        stringResource(R.string.reflect_pause_overlay_sub, notice.appLabel, minutes)
+    } ?: stringResource(R.string.reflect_pause_overlay_sub_plain)
+    val messageText = PrototypeDefaults.localizeReflectPauseMessage(notice.message, notice.language)
     val closeLabel = stringResource(R.string.reflect_pause_overlay_close_cd)
     val shape = RoundedCornerShape(if (notice.bottomCard) 22.dp else 18.dp)
     val edgePadding = if (notice.bottomCard) Modifier.navigationBarsPadding() else Modifier.statusBarsPadding()
@@ -86,22 +95,17 @@ fun ReflectPauseOverlayScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Box(
+                    // The reminder comes from Focus Harbor, so the card carries its own icon and name.
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_focus_harbor_logo_128),
+                        contentDescription = null,
                         modifier = Modifier
                             .size(32.dp)
-                            .clip(CircleShape)
-                            .background(colors.secondaryOlive),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = notice.appLabel.take(1).uppercase(),
-                            color = colors.background,
-                            style = typography.focusHubCardTitle,
-                        )
-                    }
+                            .clip(CircleShape),
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = notice.appLabel,
+                            text = stringResource(R.string.app_name),
                             style = typography.focusHubCardTitle,
                             color = colors.primaryText,
                             maxLines = 1,
@@ -131,7 +135,7 @@ fun ReflectPauseOverlayScreen(
                 }
 
                 Text(
-                    text = notice.message,
+                    text = messageText,
                     style = typography.focusHubCardTitle,
                     color = colors.primaryText,
                 )
