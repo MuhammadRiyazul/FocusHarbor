@@ -461,6 +461,19 @@ private fun PrivateDnsStepContent(
                 )
             }
         }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 38.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.setup_dns_alt_kahf),
+                style = FocusHarborTheme.typography.xs,
+                color = colors.secondaryText,
+            )
+            DnsHostChip(PrototypeDefaults.KAHF_GUARD_PRIVATE_DNS_HOST)
+        }
         InstructionRow(
             stepNumber = 4,
             text = buildAnnotatedString {
@@ -541,7 +554,7 @@ private fun PrivateDnsStepContent(
                 color = colors.primaryText,
             )
             val subText = if (ok) {
-                stringResource(R.string.setup_dns_verified_sub)
+                stringResource(R.string.setup_dns_verified_sub, state.environment.privateDnsHostname.orEmpty())
             } else {
                 val host = state.environment.privateDnsHostname
                 if (host.isNullOrBlank()) {
@@ -1535,4 +1548,29 @@ fun TutorialRouteScreen(
             TutorialStepContent(onContinue = onBack)
         }
     }
+}
+
+@Composable
+private fun DnsHostChip(host: String) {
+    val colors = FocusHarborTheme.colors
+    val context = LocalContext.current
+    Text(
+        text = host,
+        style = FocusHarborTheme.typography.mono,
+        color = colors.primaryText,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(colors.surfaceVariant)
+            .border(1.dp, colors.outline, RoundedCornerShape(6.dp))
+            .clickable {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(
+                    ClipData.newPlainText(context.getString(R.string.setup_dns_host_label), host),
+                )
+                Toast.makeText(context, context.getString(R.string.setup_dns_copied), Toast.LENGTH_SHORT).show()
+            }
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+    )
 }

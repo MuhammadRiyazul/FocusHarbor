@@ -21,6 +21,9 @@ class SetupFlowTest {
         assertFalse(ProtectionStatusChecker.isExpectedAdGuardDns(true, "dns.google"))
         assertTrue(ProtectionStatusChecker.isExpectedAdGuardDns(true, "family.adguard-dns.com"))
         assertTrue(ProtectionStatusChecker.isExpectedAdGuardDns(true, "FAMILY.ADGUARD-DNS.COM"))
+        assertTrue(ProtectionStatusChecker.isExpectedAdGuardDns(true, "high.kahfguard.com"))
+        assertTrue(ProtectionStatusChecker.isExpectedAdGuardDns(true, "HIGH.KAHFGUARD.COM"))
+        assertFalse(ProtectionStatusChecker.isExpectedAdGuardDns(true, "kahfguard.com"))
     }
 
     @Test

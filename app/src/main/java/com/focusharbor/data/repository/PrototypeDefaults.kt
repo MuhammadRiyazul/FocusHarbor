@@ -31,6 +31,8 @@ object PrototypeDefaults {
     const val PROTECTION_ENABLED: Boolean = false
     val DNS_TAMPER_FLAG: String? = null
     const val REQUIRED_PRIVATE_DNS_HOST: String = "family.adguard-dns.com"
+    const val KAHF_GUARD_PRIVATE_DNS_HOST: String = "high.kahfguard.com"
+    val ALLOWED_PRIVATE_DNS_HOSTS: List<String> = listOf(REQUIRED_PRIVATE_DNS_HOST, KAHF_GUARD_PRIVATE_DNS_HOST)
 
     // ---- Self-Lock PIN (core.js L88, 02_AppFlow.md §16a) ----
     val PIN_HASH: String? = null

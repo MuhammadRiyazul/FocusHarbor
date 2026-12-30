@@ -113,17 +113,20 @@ object ProtectionStatusChecker {
         specifier: String?,
         validated: Boolean,
     ): Boolean = when (mode) {
-        "hostname" -> specifier?.trim().equals(PrototypeDefaults.REQUIRED_PRIVATE_DNS_HOST, ignoreCase = true)
+        "hostname" -> isAllowedPrivateDnsHost(specifier)
         null -> validated
         else -> false
     }
 
+    /** True when the hostname is one of the filtering DNS hosts Focus Harbor accepts (AdGuard Family or Kahf Guard). */
+    fun isAllowedPrivateDnsHost(name: String?): Boolean =
+        !name.isNullOrBlank() &&
+            PrototypeDefaults.ALLOWED_PRIVATE_DNS_HOSTS.any { it.equals(name.trim(), ignoreCase = true) }
+
     fun isExpectedAdGuardDns(
         isPrivateDnsActive: Boolean,
         serverName: String?,
-    ): Boolean = isPrivateDnsActive &&
-        !serverName.isNullOrBlank() &&
-        serverName.trim().equals(PrototypeDefaults.REQUIRED_PRIVATE_DNS_HOST, ignoreCase = true)
+    ): Boolean = isPrivateDnsActive && isAllowedPrivateDnsHost(serverName)
 
     fun isAccessibilityServiceEnabled(context: Context): Boolean {
         val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
