@@ -421,15 +421,16 @@ private fun PrivateDnsStepContent(
             verticalAlignment = Alignment.Top,
         ) {
             StepNumberBadge(number = 3)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
                 modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.setup_dns_instr_3_prefix),
-                    style = FocusHarborTheme.typography.sm,
-                    color = colors.primaryText,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.setup_dns_instr_3_prefix),
+                        style = FocusHarborTheme.typography.sm,
+                        color = colors.primaryText,
+                    )
                 Text(
                     text = PrototypeDefaults.REQUIRED_PRIVATE_DNS_HOST,
                     style = FocusHarborTheme.typography.mono,
@@ -454,25 +455,21 @@ private fun PrivateDnsStepContent(
                         }
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                 )
-                Text(
-                    text = stringResource(R.string.setup_dns_instr_3_suffix),
-                    style = FocusHarborTheme.typography.sm,
-                    color = colors.primaryText,
-                )
+                    Text(
+                        text = stringResource(R.string.setup_dns_or),
+                        style = FocusHarborTheme.typography.sm,
+                        color = colors.primaryText,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    DnsHostChip(PrototypeDefaults.KAHF_GUARD_PRIVATE_DNS_HOST)
+                    Text(
+                        text = stringResource(R.string.setup_dns_instr_3_suffix),
+                        style = FocusHarborTheme.typography.sm,
+                        color = colors.primaryText,
+                    )
+                }
             }
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 38.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.setup_dns_alt_kahf),
-                style = FocusHarborTheme.typography.xs,
-                color = colors.secondaryText,
-            )
-            DnsHostChip(PrototypeDefaults.KAHF_GUARD_PRIVATE_DNS_HOST)
         }
         InstructionRow(
             stepNumber = 4,

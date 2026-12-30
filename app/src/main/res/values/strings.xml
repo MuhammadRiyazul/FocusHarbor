@@ -213,7 +213,7 @@
     <string name="setup_dns_detected">Filtering DNS detected</string>
     <string name="setup_dns_waiting">Waiting for filtering DNS…</string>
     <string name="setup_dns_verified_sub">%1$s · verified just now</string>
-    <string name="setup_dns_alt_kahf">Or Kahf Guard (Strong level):</string>
+    <string name="setup_dns_or">" or"</string>
     <string name="setup_dns_current_auto">Current: automatic / operator DNS</string>
     <string name="setup_dns_current_value">Current: %1$s</string>
     <string name="setup_dns_unmet">Private DNS not set</string>
