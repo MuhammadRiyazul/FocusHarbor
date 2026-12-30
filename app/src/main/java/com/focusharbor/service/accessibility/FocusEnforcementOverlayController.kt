@@ -66,6 +66,9 @@ class FocusEnforcementOverlayController(
     private var languageState by mutableStateOf(PrototypeDefaults.LANGUAGE)
     private var warningState by mutableStateOf<RuntimeEnforcementAction.ShowWarningBanner?>(null)
     private var blockingState by mutableStateOf<RuntimeEnforcementAction?>(null)
+    // Honesty usage numbers live in their own state. Filling them in recomposes the card without
+    // changing blockingState, so the countdown and the Continue lock keep running.
+    private var honestyUsageState by mutableStateOf<HonestyUsageNumbers?>(null)
     // The countdown lives in its own state. Writing it no longer rewrites blockingState, so a tick recomposes
     // only the countdown text instead of the whole Hard Lock screen.
     private var hardLockCountdownSeconds by mutableIntStateOf(0)
@@ -106,6 +109,11 @@ class FocusEnforcementOverlayController(
     fun currentWarningAction(): RuntimeEnforcementAction.ShowWarningBanner? = warningState
 
     fun currentBlockingAction(): RuntimeEnforcementAction? = blockingState
+
+    /** Usage numbers for the Honesty card. Null while still loading. Changing them does not change the card's action. */
+    fun setHonestyUsage(usage: HonestyUsageNumbers?) {
+        honestyUsageState = usage
+    }
 
     fun isFullScreenOverlayVisible(): Boolean = blockingState != null
 
@@ -193,6 +201,7 @@ class FocusEnforcementOverlayController(
             val isNewBlockCard = blockingState != action
             val shouldStartActionEnableTimer =
                 isNewBlockCard || (!blockCardActionsEnabled && blockCardActionEnableJob?.isActive != true)
+            if (isNewBlockCard) honestyUsageState = null
             blockingState = action
             if (shouldStartActionEnableTimer) {
                 blockCardActionEnableJob?.cancel()
@@ -376,6 +385,7 @@ class FocusEnforcementOverlayController(
         currentBypassHandler = null
         currentContinueHandler = null
         blockingState = null
+        honestyUsageState = null
         // Keep the lock window attached (hidden) so the next lock does not have to create it again.
         if (removeWindow) removeBlockingWindow() else hideBlockingWindow()
     }
@@ -590,6 +600,7 @@ class FocusEnforcementOverlayController(
                                 EnforcementBlockCardOverlay(
                                     action = cardAction,
                                     actionsEnabled = blockCardActionsEnabled,
+                                    honestyUsage = honestyUsageState,
                                     onGotIt = {
                                         if (blockCardActionsEnabled) {
                                             val handler = currentGotItHandler
@@ -873,4 +884,12 @@ private val HARD_LOCK_WARMUP_ACTION = RuntimeEnforcementAction.ShowHardLock(
     remainingSeconds = 0,
     untilElapsedRealtimeMs = 0L,
     sourceLabel = "warmup",
+)
+
+/** Today's usage for the Honesty card. A null usage value in the controller means the numbers are still loading. */
+data class HonestyUsageNumbers(
+    val packageName: String,
+    val usageAccessGranted: Boolean,
+    val appTodaySeconds: Long?,
+    val totalTodaySeconds: Long?,
 )

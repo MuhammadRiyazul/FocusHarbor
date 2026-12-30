@@ -55,7 +55,7 @@ object FocusHarborIcons {
     const val POMODORO = "timer"
     const val REPORTS = "chart"
     const val PROTECTION_ON = "shield-check"
-    const val PROTECTION_OFF = "shield-alert" // Rendered grey (#A5AAA2) on red circle (#B54743)
+    const val PROTECTION_OFF = "shield-alert" // Rendered white (#FFFFFF) on red circle (#B54743)
     const val SEARCH = "search"
     const val PLUS = "plus"
     const val X = "x"

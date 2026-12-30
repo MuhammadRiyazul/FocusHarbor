@@ -644,22 +644,37 @@ class FocusAccessibilityService : AccessibilityService() {
         }
         if (shouldShow) {
             honestyReminderShownPackage = targetPackage
-            val action = RuntimeEnforcementAction.ShowHonestyReminder(
-                packageName = targetPackage,
-                appLabel = displayName,
-                prompt = honesty.text,
-                reflectionSeconds = pauseSeconds,
-                overlayTheme = honesty.overlayTheme,
-                afterPause = honesty.after,
-            )
             val todayKey = java.time.Instant.ofEpochMilli(now)
                 .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
             val isToday = updated.day == todayKey
             val pausesToday = if (isToday) updated.count else 0
             val opensToday = if (isToday) updated.dayOpens[targetPackage] ?: 0 else 0
-            serviceScope?.launch {
-                val enriched = enrichHonestyReminderAction(app, action, pausesToday, opensToday, now)
-                dispatchEnforcementAction(app, enriched)
+            val action = RuntimeEnforcementAction.ShowHonestyReminder(
+                packageName = targetPackage,
+                appLabel = displayName,
+                prompt = honesty.text,
+                reflectionSeconds = pauseSeconds,
+                pausesToday = pausesToday,
+                opensToday = opensToday,
+                overlayTheme = honesty.overlayTheme,
+                afterPause = honesty.after,
+            )
+            // The card shows at once with the counts already in memory. The usage numbers come from a
+            // UsageStatsManager query that can take seconds, so they are pushed into the card afterwards.
+            // The action is dispatched only once, so the countdown and the Continue lock are not reset.
+            serviceScope?.launch(Dispatchers.Main.immediate) { dispatchEnforcementAction(app, action) }
+            serviceScope?.launch(Dispatchers.IO) {
+                val usage = readHonestyUsage(app, targetPackage, now)
+                withContext(Dispatchers.Main.immediate) {
+                    val controller = overlayController
+                    // Only fill in the numbers while this same reminder is still on screen.
+                    if (controller != null &&
+                        honestyReminderShownPackage == targetPackage &&
+                        controller.isBlockingOverlayVisibleFor(targetPackage)
+                    ) {
+                        controller.setHonestyUsage(usage)
+                    }
+                }
             }
             return true
         }
@@ -668,32 +683,30 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Adds today's real usage numbers to the Honesty Reminder card. Values are null when usage access is off,
-     * so the overlay shows "Not tracked" instead of a misleading zero.
+     * Today's usage for the Honesty card. Runs off the main thread. A failed read or ungranted access
+     * returns "not tracked" (null numbers), never a fake zero.
      */
-    private suspend fun enrichHonestyReminderAction(
+    private fun readHonestyUsage(
         app: FocusHarborApplication,
-        action: RuntimeEnforcementAction.ShowHonestyReminder,
-        pausesToday: Int,
-        opensToday: Int,
+        packageName: String,
         nowMillis: Long,
-    ): RuntimeEnforcementAction.ShowHonestyReminder = withContext(Dispatchers.IO) {
-        val summary = runCatching {
-            UsageStatsReader.readTodayAndYesterdayUsage(context = app, nowMillis = nowMillis).first
-        }.getOrNull()
-        val granted = summary?.usageAccessGranted == true
-        val appTodaySeconds = if (granted) {
-            runCatching { app.dailyUsageMeter.usedMinutesToday(action.packageName, nowMillis).toLong() * 60L }
-                .getOrNull()
-        } else {
-            null
-        }
-        action.copy(
-            pausesToday = pausesToday,
-            opensToday = opensToday,
-            appTodaySeconds = appTodaySeconds,
-            totalTodaySeconds = summary?.takeIf { granted }?.todayScreenTimeSeconds,
+    ): HonestyUsageNumbers {
+        val notTracked = HonestyUsageNumbers(
+            packageName = packageName,
+            usageAccessGranted = false,
+            appTodaySeconds = null,
+            totalTodaySeconds = null,
         )
+        return runCatching {
+            val summary = UsageStatsReader.readTodayAndYesterdayUsage(context = app, nowMillis = nowMillis).first
+            if (!summary.usageAccessGranted) return notTracked
+            HonestyUsageNumbers(
+                packageName = packageName,
+                usageAccessGranted = true,
+                appTodaySeconds = app.dailyUsageMeter.usedMinutesToday(packageName, nowMillis).toLong() * 60L,
+                totalTodaySeconds = summary.todayScreenTimeSeconds,
+            )
+        }.getOrDefault(notTracked)
     }
 
     /** Counts scroll events only for explicitly selected apps; every Nth swipe starts a timed pause. */
@@ -941,8 +954,8 @@ class FocusAccessibilityService : AccessibilityService() {
         )
         if (gate is BlockingGateDecision.NoOp) {
             // Fail-safe no-op whenever permission is revoked, service is disconnected, or Protection is off.
-            if (targetPackage == "com.facebook.lite") Log.i("FHLiteDebug", "gate_noop reason=${gate.reason}")
-            if (targetPackage == "com.facebook.katana") Log.i("FHFbDebug", "gate_noop reason=${gate.reason}")
+            if (com.focusharbor.BuildConfig.DEBUG && targetPackage == "com.facebook.lite") Log.i("FHLiteDebug", "gate_noop reason=${gate.reason}")
+            if (com.focusharbor.BuildConfig.DEBUG && targetPackage == "com.facebook.katana") Log.i("FHFbDebug", "gate_noop reason=${gate.reason}")
             lastLoggedKey = null
             if (gate.reason != BlockingNoOpReason.SYSTEM_APP_EXEMPT) {
                 overlayController?.clearAll()

@@ -10,14 +10,14 @@ object FocusHarborPalette {
     // ---- Light Theme (`03_UI_Spec.md` §2) ----
     val PrimarySageLight = Color(0xFF78947B)
     val PrimaryForestLight = Color(0xFF405D46)
-    val SecondaryOliveLight = Color(0xFF87936A)
+    val SecondaryOliveLight = Color(0xFF6B7552) // darkened from #87936A: white label 4.9:1 (was 3.3:1)
     val TertiaryMossLight = Color(0xFFA3AD88)
     val BackgroundLight = Color(0xFFF5F3E9)
     val SurfaceLight = Color(0xFFE8E2D3)
     val SurfaceVariantLight = Color(0xFFE8EDE2)
     val ElevatedSurfaceLight = Color(0xFFEFEAD9) // app.css --elev
     val PrimaryTextLight = Color(0xFF344139)
-    val SecondaryTextLight = Color(0xFF718171)
+    val SecondaryTextLight = Color(0xFF566656) // darkened from #718171: >=4.5:1 on all light surfaces
     val DisabledLight = Color(0xFFA5AAA2)
     val OutlineLight = Color(0xFFD5DCCF)
     val ClayLight = Color(0xFFB58B70)
@@ -77,6 +77,6 @@ object FocusHarborPalette {
     )
 
     /** Locked Protection-OFF indicator composition: grey glyph on red badge/circle. */
-    val ProtectionOffShieldGlyph = DisabledLight // #A5AAA2
+    val ProtectionOffShieldGlyph = Color(0xFFFFFFFF) // white on ErrorLight: 5.3:1 (was DisabledLight 2.25:1)
     val ProtectionOffShieldBackground = ErrorLight // #B54743
 }
