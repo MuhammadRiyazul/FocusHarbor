@@ -190,6 +190,7 @@ fun EnforcementBlockCardOverlay(
     onUnlockOrBypassPin: (AllowanceHandoffPayload) -> Unit,
     onContinueHonesty: () -> Unit = {},
     actionsEnabled: Boolean = true,
+    honestyUsage: HonestyUsageNumbers? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = FocusHarborTheme.colors
@@ -208,6 +209,7 @@ fun EnforcementBlockCardOverlay(
             actionsEnabled = actionsEnabled,
             onGoBack = onGotIt,
             onContinue = onContinueHonesty,
+            usage = honestyUsage?.takeIf { it.packageName == action.packageName },
             modifier = modifier,
         )
         return
@@ -726,7 +728,7 @@ private fun localizedSurfaceLabel(surface: DetectedSurface): String = when (surf
  * Honesty Reminder pause screen, laid out like `Honesty-Overlay-X-Theme-Preview.html`:
  * app icon and name, today's pause/open/usage stats, breathing circle with a live countdown,
  * headline, and "Continue to app" which stays dimmed until the countdown reaches 0.
- * Usage numbers come from `ShowHonestyReminder`; a null value shows "Not tracked" or is hidden.
+ * Usage numbers come from HonestyUsageNumbers; while they are loading the usage pill is hidden, and a null value shows Not tracked.
  */
 @Composable
 private fun HonestyReminderOverlay(
@@ -734,6 +736,7 @@ private fun HonestyReminderOverlay(
     actionsEnabled: Boolean,
     onGoBack: () -> Unit,
     onContinue: () -> Unit,
+    usage: HonestyUsageNumbers?,
     modifier: Modifier = Modifier,
 ) {
     val purple = action.overlayTheme == "purple"
@@ -772,9 +775,12 @@ private fun HonestyReminderOverlay(
     )
 
     val appLabel = action.appLabel
-    val usedText = action.appTodaySeconds?.let {
-        stringResource(R.string.focus_tools_honesty_app_today, UsageStatsReader.formatHoursMinutes(it))
-    } ?: stringResource(R.string.reports_not_tracked)
+    // usage == null means the numbers are still loading: the usage pill is left out, not shown as not tracked.
+    val usedText = usage?.let { loaded ->
+        loaded.appTodaySeconds?.let {
+            stringResource(R.string.focus_tools_honesty_app_today, UsageStatsReader.formatHoursMinutes(it))
+        } ?: stringResource(R.string.reports_not_tracked)
+    }
     val headline = action.prompt.ifBlank { stringResource(R.string.focus_tools_honesty_headline) }
 
     Box(
@@ -860,11 +866,11 @@ private fun HonestyReminderOverlay(
                         fill = pillFill,
                         color = textColor,
                     )
-                    HonestyStatPill(text = usedText, fill = pillFill, color = textColor)
+                    usedText?.let { HonestyStatPill(text = it, fill = pillFill, color = textColor) }
                 }
             }
 
-            action.totalTodaySeconds?.let { total ->
+            usage?.totalTodaySeconds?.let { total ->
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(

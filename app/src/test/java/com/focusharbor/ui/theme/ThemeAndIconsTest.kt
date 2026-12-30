@@ -1,6 +1,7 @@
 package com.focusharbor.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.focusharbor.data.repository.PrototypeDefaults
@@ -15,13 +16,13 @@ class ThemeAndIconsTest {
     fun paletteHexTokensMatchUiSpec() {
         assertEquals(Color(0xFF78947B), FocusHarborPalette.PrimarySageLight)
         assertEquals(Color(0xFF405D46), FocusHarborPalette.PrimaryForestLight)
-        assertEquals(Color(0xFF87936A), FocusHarborPalette.SecondaryOliveLight)
+        assertEquals(Color(0xFF6B7552), FocusHarborPalette.SecondaryOliveLight)
         assertEquals(Color(0xFFA3AD88), FocusHarborPalette.TertiaryMossLight)
         assertEquals(Color(0xFFF5F3E9), FocusHarborPalette.BackgroundLight)
         assertEquals(Color(0xFFE8E2D3), FocusHarborPalette.SurfaceLight)
         assertEquals(Color(0xFFE8EDE2), FocusHarborPalette.SurfaceVariantLight)
         assertEquals(Color(0xFF344139), FocusHarborPalette.PrimaryTextLight)
-        assertEquals(Color(0xFF718171), FocusHarborPalette.SecondaryTextLight)
+        assertEquals(Color(0xFF566656), FocusHarborPalette.SecondaryTextLight)
         assertEquals(Color(0xFFA5AAA2), FocusHarborPalette.DisabledLight)
         assertEquals(Color(0xFFD5DCCF), FocusHarborPalette.OutlineLight)
         assertEquals(Color(0xFFB58B70), FocusHarborPalette.ClayLight)
@@ -38,8 +39,40 @@ class ThemeAndIconsTest {
         assertEquals(Color(0xFF526352), FocusHarborPalette.OutlineDark)
 
         assertEquals(Color(0xFF0F9459), FocusHarborPalette.WaveAccentGreen)
-        assertEquals(Color(0xFFA5AAA2), FocusHarborPalette.ProtectionOffShieldGlyph)
+        assertEquals(Color(0xFFFFFFFF), FocusHarborPalette.ProtectionOffShieldGlyph)
         assertEquals(Color(0xFFB54743), FocusHarborPalette.ProtectionOffShieldBackground)
+    }
+
+    private fun contrast(a: Color, b: Color): Double {
+        val la = a.luminance().toDouble()
+        val lb = b.luminance().toDouble()
+        val (hi, lo) = if (la >= lb) la to lb else lb to la
+        return (hi + 0.05) / (lo + 0.05)
+    }
+
+    @Test
+    fun lightThemeTextAndIconPairsMeetWcagContrast() {
+        // WCAG AA: 4.5:1 for normal text.
+        val olive = FocusHarborPalette.SecondaryOliveLight
+        assertTrue(contrast(Color.White, olive) >= 4.5)
+
+        val secondaryText = FocusHarborPalette.SecondaryTextLight
+        listOf(
+            FocusHarborPalette.BackgroundLight,
+            FocusHarborPalette.SurfaceLight,
+            FocusHarborPalette.SurfaceVariantLight,
+            FocusHarborPalette.ElevatedSurfaceLight,
+        ).forEach { surface ->
+            assertTrue(contrast(secondaryText, surface) >= 4.5)
+        }
+
+        // The Protection OFF glyph is the key warning, so it must be clearly readable.
+        assertTrue(
+            contrast(
+                FocusHarborPalette.ProtectionOffShieldGlyph,
+                FocusHarborPalette.ProtectionOffShieldBackground,
+            ) >= 4.5,
+        )
     }
 
     @Test
@@ -96,8 +129,8 @@ class ThemeAndIconsTest {
     @Test
     fun allFeatureAndWaveSoundIconsExistInBundledRegistry() {
         val keys = FocusHarborIcons.allKeys()
-        // 172 prototype unique glyphs + vertical-video (D-115) + arrow-down-to-line (D-113) + 2 later additions = 176 total keys.
-        assertEquals(176, keys.size)
+        // 172 prototype unique glyphs + vertical-video (D-115) + arrow-down-to-line (D-113) = 174 total keys.
+        assertEquals(174, keys.size)
         assertEquals("vertical-video", FocusHarborIcons.REELS_SHORTS)
         assertEquals("arrow-down-to-line", FocusHarborIcons.WAVE_QURAN_DOWNLOAD)
         assertEquals("mdi-sprout", FocusHarborIcons.CALM_SPACE)
