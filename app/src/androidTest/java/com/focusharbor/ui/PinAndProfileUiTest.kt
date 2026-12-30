@@ -525,6 +525,14 @@ class PinAndProfileUiTest {
             state.value = state.value?.copy(scrollDelayEnabled = enabled, scrollDelayThreshold = threshold, scrollDelayMinDurationSeconds = durationSeconds)
         }
 
+        override suspend fun updateNotifMasterEnabled(enabled: Boolean) {
+            state.value = state.value?.copy(notifMasterEnabled = enabled)
+        }
+
+        override suspend fun updateNotifCalmAlertsEnabled(enabled: Boolean) {
+            state.value = state.value?.copy(notifCalmAlertsEnabled = enabled)
+        }
+
         override suspend fun updateSilenceDuringFocusSessionEnabled(enabled: Boolean) {
             state.value = state.value?.copy(silenceDuringFocusSessionEnabled = enabled)
         }
