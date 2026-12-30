@@ -139,10 +139,11 @@
             </intent-filter>
         </receiver>
 
-        <!-- Wave Media3 MediaSessionService -->
+        <!-- Wave Media3 MediaSessionService. Not exported: other apps cannot bind, start, or send commands.
+             Our own MediaController (SessionToken with this component) and in-app service intents still work. -->
         <service
             android:name=".service.media.WaveMediaSessionService"
-            android:exported="true"
+            android:exported="false"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />

@@ -80,8 +80,8 @@ class WaveMediaSessionService : MediaSessionService() {
     }
 
     /**
-     * Media3 calls this for every controller that binds to the exported service. Only this app and
-     * trusted system controllers receive the session. Anyone else is refused before any command runs.
+     * Media3 calls this for every controller that binds to the service. The service is not exported,
+     * so in practice only this app can bind; the package check stays as a second guard.
      */
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
         val allowed = WaveSourcePolicy.isAllowedController(
@@ -101,9 +101,9 @@ class WaveMediaSessionService : MediaSessionService() {
             playbackController?.reportPlaybackError()
             return START_NOT_STICKY
         }
-        // The service is exported so Media3 can bind controllers, which means any installed app can
-        // send an intent with our custom command actions. Only commands carrying this process's token
-        // run. Media3's own internal actions are not in OWN_COMMAND_ACTIONS and pass through unchanged.
+        // The service is not exported, so other apps cannot send it intents. Our own custom commands
+        // still must carry this process's token (defence in depth). Media3's internal actions are not
+        // in OWN_COMMAND_ACTIONS and pass through unchanged.
         val commandAction = intent?.action
         if (commandAction != null && commandAction in OWN_COMMAND_ACTIONS &&
             !WaveSourcePolicy.isAuthorizedCommand(
