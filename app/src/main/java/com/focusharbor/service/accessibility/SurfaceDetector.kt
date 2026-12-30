@@ -69,6 +69,7 @@ object DurationParser {
     private val progressTotalRegex = Regex("""(?:\d{1,2}:)?\d{1,2}:\d{2}\s*/\s*((?:\d{1,2}:)?\d{1,2}:\d{2})""")
     private val standaloneDurationRegex = Regex("""-?((?:\d{1,2}:)?\d{1,2}:\d{2})""")
     private val amPmRegex = Regex("""\b(?:am|pm)\b""", RegexOption.IGNORE_CASE)
+    private val wholeTimeRegex = Regex("""-?(?:\d{1,2}:)?\d{1,2}:\d{2}""")
 
     fun parseDurationSeconds(rawText: String?): Int? {
         if (rawText.isNullOrBlank()) return null
@@ -88,16 +89,29 @@ object DurationParser {
         var maxSeconds: Int? = null
         for (node in nodes) {
             if (!node.isVisibleToUser) continue
-            val textSeconds = parseDurationSeconds(node.text)
-            if (textSeconds != null && (maxSeconds == null || textSeconds > maxSeconds)) {
-                maxSeconds = textSeconds
-            }
-            val descSeconds = parseDurationSeconds(node.contentDescription)
-            if (descSeconds != null && (maxSeconds == null || descSeconds > maxSeconds)) {
-                maxSeconds = descSeconds
+            for (label in listOf(node.text, node.contentDescription)) {
+                val seconds = parseLabelDurationSeconds(label) ?: continue
+                if (maxSeconds == null || seconds > maxSeconds) maxSeconds = seconds
             }
         }
         return maxSeconds
+    }
+
+    /**
+     * Only two label shapes count as a video length: a progress label ("0:25 / 2:59") or a label that is
+     * nothing but a time ("1:45", "-1:40"). Times inside sentences (e.g. a comment "Meet at 10:30") are ignored.
+     */
+    fun parseLabelDurationSeconds(rawText: String?): Int? {
+        if (rawText.isNullOrBlank()) return null
+        val trimmed = rawText.trim()
+        if (amPmRegex.containsMatchIn(trimmed)) return null
+
+        val progressMatch = progressTotalRegex.find(trimmed)
+        if (progressMatch != null) {
+            return parseHms(progressMatch.groupValues[1])
+        }
+        if (!wholeTimeRegex.matches(trimmed)) return null
+        return parseHms(trimmed.removePrefix("-"))
     }
 
     private fun parseHms(hms: String): Int? {
@@ -328,22 +342,8 @@ object AccessibilitySurfaceDetector {
         return results
     }
 
-    private fun classifyFacebook(snapshot: AccessibilityWindowSnapshot): List<Pair<DetectedSurface, String>> {
-        val result = classifyFacebookRules(snapshot)
-        val nodes = visibleNodes(snapshot)
-        val signals = nodes.mapNotNull { node ->
-            listOfNotNull(node.contentDescription, node.text).joinToString(" | ").takeIf { label ->
-                label.isNotBlank() && FB_DEBUG_KEYWORDS.any { label.contains(it, ignoreCase = true) }
-            }?.take(40)
-        }.distinct().take(20)
-        android.util.Log.d(
-            "FHFbDebug",
-            "result=${result.map { it.first.name + "/" + it.second }} class=${snapshot.className} nodes=${nodes.size} signals=$signals",
-        )
-        return result
-    }
-
-    private val FB_DEBUG_KEYWORDS = listOf("Reel", "Video", "Play", "Pause", "Mute", "Like", "Comment", "Share", "Home", "Watch", "সময়", "ভিডিও", "রিল")
+    private fun classifyFacebook(snapshot: AccessibilityWindowSnapshot): List<Pair<DetectedSurface, String>> =
+        classifyFacebookRules(snapshot)
 
     private fun classifyFacebookRules(snapshot: AccessibilityWindowSnapshot): List<Pair<DetectedSurface, String>> {
         val nodes = visibleNodes(snapshot)
@@ -410,8 +410,8 @@ object AccessibilitySurfaceDetector {
 
         val durationSeconds = DurationParser.maxDurationSeconds(nodes)
         val isVideoByPlayerControls = !hasFeedComposer &&
-            (hasExactOrPrefixLabel(nodes, "Play video", "Pause video", "Play", "Pause") ||
-                hasExactOrPrefixLabel(nodes, "Mute", "Unmute")) &&
+            (hasExactLabel(nodes, "Play video", "Pause video", "Play", "Pause") ||
+                hasExactLabel(nodes, "Mute", "Unmute")) &&
             (durationSeconds != null || hasExactLabel(nodes, "Enter fullscreen", "Exit fullscreen", "Settings"))
 
         // A Facebook reel counts only while it is playing and only outside the home feed. A paused reel shows a "Play" button.
@@ -469,7 +469,7 @@ object AccessibilitySurfaceDetector {
                 (hasExactOrPrefixLabel(nodes, "Like", "লাইক") ||
                     hasExactOrPrefixLabel(nodes, "Comment", "মন্তব্য") ||
                     hasExactOrPrefixLabel(nodes, "Share", "শেয়ার") ||
-                    hasExactOrPrefixLabel(nodes, "Mute", "Unmute", "Pause", "Play")))
+                    hasExactLabel(nodes, "Mute", "Unmute", "Pause", "Play")))
 
         if (isLiteReels) {
             return if (durationSeconds != null && durationSeconds >= DurationParser.SHORT_VIDEO_MAX_EXCLUSIVE_SECONDS) {
@@ -483,7 +483,7 @@ object AccessibilitySurfaceDetector {
         // A paused video shows a Play label, so only a playing video is blocked.
         val isLivePlayingVideo = hasViewIdContaining(nodes, ":id/video_view") &&
             nodes.any { it.className.containsIgnoreCase("SeekBar") } &&
-            !hasExactOrPrefixLabel(nodes, "Play", "Play video", "প্লে")
+            !hasExactLabel(nodes, "Play", "Play video", "প্লে")
         if (isLivePlayingVideo) {
             return if (durationSeconds != null && durationSeconds >= DurationParser.SHORT_VIDEO_MAX_EXCLUSIVE_SECONDS) {
                 listOf(DetectedSurface.FACEBOOK_LITE_FULL_VIDEO to "fbl_playing_duration_${durationSeconds}s")
@@ -496,7 +496,7 @@ object AccessibilitySurfaceDetector {
             snapshot.className.containsIgnoreCase("VideoPlayer") ||
                 nodes.any { it.isSelected && equalsAnyLabel(it, "Video", "Watch", "ভিডিও") } ||
                 ((hasWebView || hasExactOrPrefixLabel(nodes, "Watch", "Video", "ভিডিও")) &&
-                    (hasExactOrPrefixLabel(nodes, "Play", "Pause", "Play video", "Pause video", "Mute", "Unmute")) &&
+                    (hasExactLabel(nodes, "Play", "Pause", "Play video", "Pause video", "Mute", "Unmute")) &&
                     (durationSeconds != null || hasExactOrPrefixLabel(nodes, "Full screen", "Fullscreen", "Back")))
 
         if (isLiteVideoPlayer) {

@@ -322,4 +322,24 @@ class SurfaceDetectorTest {
         val parsed = ReelsShortsConfigParser.parseToggles("{not-valid-json")
         assertEquals(PrototypeDefaults.defaultReelsShortsToggles(), parsed)
     }
+
+    @Test
+    fun facebookReelDurationIgnoresTimesInsideComments() {
+        val reelWithCommentTime = AccessibilityWindowSnapshot(
+            packageName = AccessibilitySurfaceDetector.PACKAGE_FACEBOOK,
+            nodes = listOf(
+                AccessibilityNodeSnapshot(viewIdResourceName = "com.facebook.katana:id/reels_viewer"),
+                AccessibilityNodeSnapshot(contentDescription = "Reels"),
+                AccessibilityNodeSnapshot(contentDescription = "Like"),
+                AccessibilityNodeSnapshot(contentDescription = "Comment"),
+                AccessibilityNodeSnapshot(contentDescription = "Share"),
+                AccessibilityNodeSnapshot(text = "Meet at 10:30 tomorrow"),
+                AccessibilityNodeSnapshot(text = "0:20"),
+            ),
+        )
+        assertEquals(
+            DetectedSurface.FACEBOOK_SHORT_VIDEO,
+            AccessibilitySurfaceDetector.classifySurface(reelWithCommentTime),
+        )
+    }
 }

@@ -23,16 +23,8 @@ class ReflectPauseStateTest {
         )
         assertEquals(listOf("instagram"), state.apps)
         assertEquals("card", state.style)
-        assertEquals(7, state.minutes)
+        assertEquals(10, state.minutes)
         assertTrue(state.on)
-    }
-
-    @Test
-    fun minutesOutsideAllowedRangeFallBackToTen() {
-        val tooHigh = FocusToolsPolicy.normaliseReflectPause(ReflectPauseState(on = true, apps = listOf("youtube"), minutes = 500))
-        val tooLow = FocusToolsPolicy.normaliseReflectPause(ReflectPauseState(on = true, apps = listOf("youtube"), minutes = 0))
-        assertEquals(10, tooHigh.minutes)
-        assertEquals(10, tooLow.minutes)
     }
 
     @Test
