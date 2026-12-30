@@ -128,7 +128,7 @@ internal fun WaveMiniPlayerBar(
                                 .offset(x = 4.dp, y = (-5).dp)
                                 .size(14.dp)
                                 .clip(CircleShape)
-                                .background(if (state.isPlaying) colors.forestText else colors.surface),
+                                .background(if (state.isPlaying) colors.waveAccentGreen else colors.surface),
                             contentAlignment = Alignment.Center,
                         ) {
                             FocusHarborIcon(
